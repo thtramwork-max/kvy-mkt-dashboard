@@ -37,7 +37,7 @@ npm run dev
 ### 1. Supabase
 1. Tạo project miễn phí ở supabase.com.
 2. SQL Editor → chạy `supabase/schema.sql`.
-3. Thêm email được phép: `insert into app_allowlist values ('email@kvytechnology.com');` (phải khớp `VITE_ALLOWED_EMAILS`).
+3. Thêm email được phép: `insert into kvy_allowlist values ('email@kvytechnology.com');` (phải khớp `VITE_ALLOWED_EMAILS`). Mọi bảng có tiền tố `kvy_`.
 4. Authentication → Providers → Google: bật, dán Client ID/Secret (bước 2). Supabase chỉ xin scope `openid email profile`.
 5. Authentication → URL Configuration: Site URL = link Cloudflare Pages, thêm `http://localhost:5173` vào Redirect URLs.
 6. (Tuỳ chọn) nạp dữ liệu mẫu: điền `.env` rồi chạy `npm run seed`.

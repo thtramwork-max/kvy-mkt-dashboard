@@ -13,7 +13,7 @@ const db = makeSeed()
 const PK: Record<string, string> = { metrics_daily: 'source,metric,date', gsc_queries: 'query', gsc_pages: 'page', ga4_channels: 'channel', ga4_sources: 'source', tracked_keywords: 'query', prompt_templates: 'type', settings: 'key' }
 for (const [t, rows] of Object.entries(db)) {
   for (let i = 0; i < rows.length; i += 500) {
-    const { error } = await sb.from(t).upsert(rows.slice(i, i + 500), { onConflict: PK[t] || 'id' })
+    const { error } = await sb.from('kvy_' + t).upsert(rows.slice(i, i + 500), { onConflict: PK[t] || 'id' })
     if (error) { console.error(t, error.message); process.exit(1) }
   }
   console.log(`✓ ${t}: ${rows.length}`)

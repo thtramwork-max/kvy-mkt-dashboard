@@ -12,7 +12,7 @@ const API = env.VITE_API_URL as string | undefined
 async function fetchAll(t: Table) {
   const out: Row[] = []
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase!.from(t).select('*').range(from, from + 999)
+    const { data, error } = await supabase!.from('kvy_' + t).select('*').range(from, from + 999)
     if (error) throw new Error(`${t}: ${error.message}`)
     out.push(...data); if (data.length < 1000) return out
   }
@@ -51,11 +51,11 @@ export function StoreProvider({ session, children }: { session: Session | null; 
       db, loading, error, toast,
       async insert(t, row) {
         if (t !== 'settings') row = { id: row.id ?? crypto.randomUUID(), ...row }
-        if (supabase) { const { error } = await supabase.from(t).insert(row); if (error) return toast('Lỗi: ' + error.message) }
+        if (supabase) { const { error } = await supabase.from('kvy_' + t).insert(row); if (error) return toast('Lỗi: ' + error.message) }
         setDb(d => ({ ...d, [t]: [...d[t], row] }))
       },
       async update(t, key, patch) {
-        if (supabase) { const { error } = await supabase.from(t).update(patch).match(key); if (error) return toast('Lỗi: ' + error.message) }
+        if (supabase) { const { error } = await supabase.from('kvy_' + t).update(patch).match(key); if (error) return toast('Lỗi: ' + error.message) }
         setDb(d => ({ ...d, [t]: d[t].map(r => (match(r, key) ? { ...r, ...patch } : r)) }))
       },
       async call(path, body) {
