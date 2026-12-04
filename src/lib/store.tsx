@@ -9,10 +9,16 @@ export const DEMO = !supabase
 export const ALLOWED = String(env.VITE_ALLOWED_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
 const API = env.VITE_API_URL as string | undefined
 
+// Chỉ tải dữ liệu 400 ngày gần nhất cho các bảng lớn dần theo thời gian (giữ egress Supabase thấp, xem docs/LIMITS.md)
+const RECENT: Partial<Record<Table, string>> = { metrics_daily: 'date', work_log: 'at', task_runs: 'ran_at', approvals: 'at', sync_log: 'at' }
+const cutoff = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10)
+
 async function fetchAll(t: Table) {
   const out: Row[] = []
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase!.from('kvy_' + t).select('*').range(from, from + 999)
+    let q = supabase!.from('kvy_' + t).select('*')
+    if (RECENT[t]) q = q.gte(RECENT[t]!, cutoff)
+    const { data, error } = await q.range(from, from + 999)
     if (error) throw new Error(`${t}: ${error.message}`)
     out.push(...data); if (data.length < 1000) return out
   }

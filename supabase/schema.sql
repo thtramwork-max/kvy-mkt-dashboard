@@ -50,11 +50,13 @@ create table if not exists kvy_leads (id text primary key, date date, name text,
 create table if not exists kvy_sync_log (id text primary key default gen_random_uuid()::text, source text not null, at timestamptz default now(), ok boolean not null, message text);
 create table if not exists kvy_prompt_templates (type text primary key, name text, template text not null, skill text, max_tokens int default 1000, temperature real default 0.2);
 create table if not exists kvy_settings (key text primary key, value jsonb);
+-- Đếm lượt gọi API mỗi ngày để không chạm giới hạn (docs/LIMITS.md)
+create table if not exists kvy_usage (service text not null, day date not null, units int not null default 0, primary key (service, day));
 
 -- RLS
 do $$ declare t text; begin
   foreach t in array array['kvy_plans','kvy_tasks','kvy_task_runs','kvy_approvals','kvy_work_log','kvy_metrics_daily','kvy_gsc_queries','kvy_gsc_pages','kvy_ga4_channels','kvy_ga4_sources',
-    'kvy_tracked_keywords','kvy_audit_issues','kvy_social_posts','kvy_leads','kvy_sync_log','kvy_prompt_templates','kvy_settings','kvy_allowlist'] loop
+    'kvy_tracked_keywords','kvy_audit_issues','kvy_social_posts','kvy_leads','kvy_sync_log','kvy_prompt_templates','kvy_settings','kvy_usage','kvy_allowlist'] loop
     execute format('alter table %I enable row level security', t);
     execute format('drop policy if exists allowlist_all on %I', t);
     if t <> 'kvy_allowlist' then

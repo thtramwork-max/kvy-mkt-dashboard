@@ -20,6 +20,10 @@ Các nút cần Worker (Cập nhật từ Trello/Sheets, Giao Claude, Đồng b�
 - **Không dùng Ahrefs API (trả phí)**: lỗi website do crawler tự viết chạy lúc 06:00. DR, ref. domains, backlinks, AI citations do Claude in Chrome đọc từ Ahrefs Webmaster Tools rồi ghi vào tab "Nhập số liệu" trong Google Sheets. LinkedIn và FB/IG lấy số cùng cách này trong lúc chờ duyệt API.
 - **Không làm Google Ads.** Web không có nút "Validate fix" của GSC.
 
+## Giới hạn dịch vụ
+
+Xem [docs/LIMITS.md](docs/LIMITS.md): mọi nguồn chạy dưới 50% giới hạn, đồng bộ tăng dần, đếm lượt dùng và tự dừng ở 80%.
+
 ## Chạy thử (chế độ demo)
 
 ```bash
