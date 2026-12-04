@@ -1,0 +1,105 @@
+/* Toàn bộ màu ở đây. Đổi sang brand KVY chỉ cần sửa :root. */
+:root {
+  --bg: #f6f7f9; --card: #fff; --ink: #14171f; --muted: #6b7280; --muted2: #94a3b8; --line: #e5e7eb; --soft: #eef0f4;
+  --brand: #2f5bea; --brand-soft: #eaf0ff; --brand-line: #c9d6fb; --ok: #16a34a; --ok-soft: #dcfce7; --warn: #d97706; --warn-soft: #fef3c7; --bad: #dc2626; --bad-soft: #fee2e2;
+  --side: #0f172a; --side-ink: #cbd5e1; --side-hover: #1e293b; --side-muted: #94a3b8;
+  --c-blog: #2f5bea; --c-li: #0a66c2; --c-fb: #7c3aed; --c-impr: #b08d57; --c-clicks: #5b7bb5; --c-sess: #4f8a5b;
+  --r: 12px;
+}
+* { box-sizing: border-box }
+body { margin: 0; font: 14px/1.5 Inter, system-ui, sans-serif; background: var(--bg); color: var(--ink) }
+a { color: var(--brand); cursor: pointer }
+.app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh }
+aside { background: var(--side); color: var(--side-ink); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; align-self: start }
+.logo { font-weight: 700; color: #fff; font-size: 18px; margin: 0 8px 18px } .logo small { display: block; font-weight: 400; font-size: 11px; color: var(--side-muted) }
+.logo.dark { color: var(--ink); margin: 0 0 18px }
+.nav { padding: 10px 12px; border-radius: 8px; cursor: pointer; display: flex; justify-content: space-between; color: inherit; text-decoration: none }
+.nav:hover { background: var(--side-hover) } .nav.on { background: var(--brand); color: #fff }
+.nav .n { font-size: 11px; background: #334155; border-radius: 10px; padding: 0 7px } .nav.on .n { background: #fff3 }
+.side-foot { margin-top: auto; font-size: 12px; color: var(--side-muted); padding: 8px } .side-foot a { color: var(--side-ink) }
+.demo { margin-top: 8px; background: var(--warn); color: #fff; border-radius: 6px; padding: 2px 8px; display: inline-block }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px } .dot.bad { background: var(--bad) }
+main { padding: 22px 28px; min-width: 0 }
+.top { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; flex-wrap: wrap } .top h1 { font-size: 20px; margin: 0 }
+.sp { flex: 1 }
+.btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 7px 12px; cursor: pointer; font: inherit; color: var(--ink) }
+.btn:disabled { opacity: .5; cursor: not-allowed }
+.btn.p { background: var(--brand); color: #fff; border-color: var(--brand) } .btn.s { padding: 4px 9px; font-size: 12px }
+.btn.ok { background: var(--ok); color: #fff; border-color: var(--ok) } .btn.no { color: var(--bad) }
+select, input, textarea { border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; background: #fff; color: var(--ink) }
+textarea { width: 100%; height: 70px; margin-top: 10px }
+.grid { display: grid; gap: 14px } .g3 { grid-template-columns: repeat(3, 1fr) } .g4 { grid-template-columns: repeat(4, 1fr) } .g6 { grid-template-columns: repeat(6, 1fr) } .g11 { grid-template-columns: 1fr 1fr }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; min-width: 0 }
+.card h3 { margin: 0 0 10px; font-size: 14px } .ch { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap } .ch h3 { margin: 0 }
+.muted { color: var(--muted); font-size: 12px } .mb { margin-bottom: 14px }
+.up { color: var(--ok); font-size: 12px } .down { color: var(--bad); font-size: 12px }
+.kpi .v { font-size: 20px; font-weight: 700 } .kpi .d { font-size: 12px }
+table { width: 100%; border-collapse: collapse; font-size: 13px } th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line) } th { color: var(--muted); font-weight: 500 }
+td.n, th.n { text-align: right } .kt td, .kt th { border-right: 1px solid var(--line); padding: 6px 10px } .kt tr > *:last-child { border-right: 0 }
+table.kv th { width: 120px }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); white-space: nowrap; text-decoration: none; display: inline-block }
+.tag.w { background: var(--warn-soft); color: var(--warn) } .tag.g { background: var(--ok-soft); color: var(--ok) } .tag.r { background: var(--bad-soft); color: var(--bad) } .tag.n { background: var(--soft); color: var(--muted) }
+.lg { display: flex; gap: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap } .lg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px }
+.subt { display: flex; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: max-content }
+section > .subt { margin-bottom: 16px }
+.subt span { padding: 4px 12px; border-radius: 7px; cursor: pointer; font-size: 13px } .subt span.on { background: var(--ink); color: #fff }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px }
+
+/* tooltip cho thanh tự vẽ */
+.tip { position: relative } .tip:hover::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 11px; padding: 5px 8px; border-radius: 6px; white-space: nowrap; z-index: 5; pointer-events: none }
+
+/* Strategy */
+.pipe { display: grid; grid-template-columns: 210px 1fr 110px; gap: 12px; align-items: center; margin: 12px 0 }
+.pbar { position: relative; display: flex; height: 22px; border-radius: 6px }
+.pbar > .tip { display: flex; align-items: center; justify-content: center; font-size: 11px } .pbar > .tip:first-child { border-radius: 6px 0 0 6px } .pbar > .tip:nth-last-child(2) { border-radius: 0 6px 6px 0 }
+.pipe .tag { justify-self: start }
+.bullet { margin: 9px 0 } .bh { display: flex; justify-content: space-between; font-size: 12px; gap: 8px }
+.bt { position: relative; height: 10px; background: var(--soft); border-radius: 5px; margin-top: 3px } .bt i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px } .bt b { position: absolute; top: -3px; width: 2px; height: 16px; background: var(--ink) }
+
+/* Lịch */
+.mc { font-size: 12px }
+.mc .h { background: #f8fafc; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line) }
+.wr { display: grid; grid-template-columns: 64px repeat(7, 1fr); border: 1px solid var(--line); border-top: 0; opacity: .55; transition: .2s }
+.wr.hd { opacity: 1; border-top: 1px solid var(--line); border-radius: 10px 10px 0 0; overflow: hidden }
+.wr .wn { font-size: 11px; color: var(--muted); padding: 8px 6px; border-right: 1px solid var(--line); background: #f8fafc; font-weight: 600 }
+.wr .c { min-height: 96px; padding: 6px; border-right: 1px solid var(--line); background: #fff; min-width: 0 } .wr .c:last-child { border-right: 0 }
+.wr .c.o { background: #fafafa; color: #b6bcc6 } .wr .c.we { background: #fbfbfc }
+.wr.cw { opacity: 1; border: 2px solid var(--brand); border-radius: 10px; margin: 6px -4px; box-shadow: 0 6px 18px color-mix(in srgb, var(--brand) 20%, transparent); position: relative; z-index: 1; overflow: hidden }
+.wr.cw .wn { background: var(--brand); color: #fff } .wr.cw .c { background: var(--brand-soft); min-height: 120px }
+.wr.big .c { min-height: 220px } .wr:not(.cw):hover { opacity: 1 }
+.wr .c .d { font-weight: 600; margin-bottom: 4px; display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 50% }
+.wr .c.t .d { background: var(--brand); color: #fff }
+.ev { display: block; padding: 3px 6px; border-radius: 5px; margin-top: 3px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; cursor: pointer }
+.ev:hover { filter: brightness(1.1) } .ev.bl { background: var(--c-blog) } .ev.li { background: var(--c-li) } .ev.fb { background: var(--c-fb) }
+
+/* Execute */
+.kan { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px }
+.col { background: var(--soft); border-radius: var(--r); padding: 10px; min-height: 300px } .col h4 { margin: 2px 4px 10px; font-size: 13px; display: flex; justify-content: space-between }
+.task { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px } .task b { display: block; font-size: 13px; margin-bottom: 4px } .task .tag { margin-right: 4px }
+.donut { position: relative; width: 96px; height: 96px; margin: 6px auto 0 } .donut .dc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none }
+.donut .dc b { font-size: 16px } .donut .dc small { font-size: 9px; color: var(--muted) }
+.panel { position: fixed; right: 0; top: 0; bottom: 0; width: 440px; max-width: 100vw; background: #fff; border-left: 1px solid var(--line); box-shadow: -8px 0 24px #0001; padding: 20px; overflow: auto; z-index: 20 }
+.scrim { position: fixed; inset: 0; background: #0002; z-index: 19 }
+.out { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 12px; font-size: 13px; margin: 10px 0; white-space: pre-wrap }
+.fl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); margin: 10px 0 } .fl textarea { margin: 0 }
+
+/* Report */
+.badge { font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); margin-right: 6px }
+.sum { border-left: 4px solid var(--brand) } .sum ol { margin: 6px 0; padding-left: 18px }
+.sec { font-size: 15px; font-weight: 600; margin: 22px 0 10px; display: flex; gap: 8px; align-items: baseline } .sec small { color: var(--muted); font-weight: 400; font-size: 12px }
+.scroll { max-height: 260px; overflow: auto }
+.lab { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 6px; display: inline-block; margin: 14px 0 4px }
+.lab.a { background: var(--ok-soft); color: var(--ok) } .lab.b { background: var(--warn-soft); color: var(--warn) } .lab.c { background: var(--brand-soft); color: var(--brand) }
+.chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
+.chip { border: 1px solid var(--line); border-radius: 16px; padding: 4px 12px; font-size: 12px; background: #fff; cursor: pointer } .chip.on { background: var(--ink); color: #fff }
+.mini { padding: 8px 0 } .kv { font-size: 20px; font-weight: 700 }
+
+/* Settings */
+.srcbox { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 12px }
+.tabbox { background: #f8fafc; border-radius: 8px; padding: 10px; margin: 10px 0 }
+.map { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px } .map label { display: flex; flex-direction: column; font-size: 11px; color: var(--muted) } .map input { width: 90px }
+
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; z-index: 30; font-size: 13px; max-width: 90vw }
+.login { min-height: 100vh; display: grid; place-items: center } .login .card { width: 360px; text-align: center }
+
+@media (max-width: 1100px) { .g6 { grid-template-columns: repeat(3, 1fr) } .g3, .g4, .kan { grid-template-columns: 1fr 1fr } }

@@ -1,0 +1,67 @@
+import { useEffect, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { ALLOWED, DEMO, StoreProvider, supabase, useStore } from './lib/store'
+import { dm, today, vnDay, ymd } from './lib/date'
+import { Strategy } from './views/Strategy'
+import { Execute, useTokens } from './views/Execute'
+import { Report } from './views/Report'
+import { Log } from './views/Log'
+import { Settings } from './views/Settings'
+
+const NAV: [string, string][] = [['strategy', 'Strategy'], ['execute', 'Execute'], ['report', 'Report'], ['log', 'Lịch sử'], ['settings', 'Cài đặt']]
+
+function Shell({ email }: { email?: string }) {
+  const { db, loading, error } = useStore()
+  const [view, setView] = useState(() => location.hash.slice(1) || 'strategy')
+  useEffect(() => { const f = () => setView(location.hash.slice(1) || 'strategy'); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  const tok = useTokens()
+  const latest = db.sync_log.reduce((m: any, s) => (!m || +new Date(s.at) > +new Date(m.at) ? s : m), null)
+  const lastDay = latest ? vnDay(latest.at) : ''
+  const todays = db.sync_log.filter(s => vnDay(s.at) === lastDay)
+  const bySource = new Map(todays.map(s => [s.source, s]))
+  const ok = [...bySource.values()].filter(s => s.ok).length
+  const backup = bySource.get('Sao lưu Sheets')
+  const pending = db.tasks.filter(t => t.status === 'todo' || t.status === 'review').length
+  const hm = (at: string) => new Date(at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Ho_Chi_Minh' })
+
+  return <div className="app">
+    <aside>
+      <div className="logo">KVY Ops<small>Marketing command center</small></div>
+      {NAV.map(([k, l]) => <a key={k} href={'#' + k} className={`nav${view === k ? ' on' : ''}`}>{l}{k === 'execute' && pending > 0 && <span className="n">{pending}</span>}</a>)}
+      <div className="side-foot">
+        {latest ? <><span className={`dot ${ok === bySource.size ? '' : 'bad'}`} />Đồng bộ {lastDay === ymd(today()) ? hm(latest.at) : dm(lastDay)}<br />
+          Sao lưu Sheets {backup ? `${hm(backup.at)} ${backup.ok ? '✓' : '✗'}` : '—'}<br />
+          <span title={[...bySource.values()].map(s => `${s.ok ? '✓' : '✗'} ${s.source}: ${s.message}`).join('\n')}>{ok}/{bySource.size} nguồn OK</span> · Claude: {(tok.used / 1000).toFixed(1)}k token tháng này</> : 'Chưa có lần đồng bộ nào'}
+        {DEMO && <div className="demo">Chế độ demo · dữ liệu mẫu</div>}
+        {email && <div style={{ marginTop: 6 }}>{email} · <a onClick={() => supabase!.auth.signOut()}>Đăng xuất</a></div>}
+      </div>
+    </aside>
+    <main>
+      {error && <div className="card mb" style={{ borderColor: 'var(--bad)' }}>Lỗi tải dữ liệu: {error}</div>}
+      {loading ? <div className="muted">Đang tải…</div> :
+        view === 'execute' ? <Execute /> : view === 'report' ? <Report /> : view === 'log' ? <Log /> : view === 'settings' ? <Settings /> : <Strategy />}
+    </main>
+  </div>
+}
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [ready, setReady] = useState(DEMO)
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true) })
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+  if (!ready) return null
+  if (DEMO) return <StoreProvider session={null}><Shell /></StoreProvider>
+
+  const email = session?.user.email?.toLowerCase()
+  if (!session || (ALLOWED.length && !ALLOWED.includes(email!))) return <div className="login"><div className="card">
+    <div className="logo dark">KVY Ops<small>Marketing command center</small></div>
+    {session && <p className="down">Email {email} không có quyền truy cập. <a onClick={() => supabase!.auth.signOut()}>Đăng xuất</a></p>}
+    {/* Supabase mặc định chỉ xin scope openid email profile */}
+    {!session && <button className="btn p" onClick={() => supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } })}>Đăng nhập bằng Google</button>}
+  </div></div>
+  return <StoreProvider session={session}><Shell email={email} /></StoreProvider>
+}

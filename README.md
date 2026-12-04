@@ -1,0 +1,89 @@
+# KVY Ops
+
+Web nội bộ vận hành marketing cho KVY Technology: Strategy, Execute (kanban + Claude), Report, Lịch sử công việc. Một người dùng, mọi việc chạy bằng nút bấm và đều qua bước duyệt. Hạ tầng dùng gói miễn phí.
+
+## Trạng thái
+
+| Giai đoạn | Nội dung | Trạng thái |
+|---|---|---|
+| 1 | UI theo layout đã duyệt, đăng nhập Google + allowlist, schema Supabase + RLS, dữ liệu mẫu | ✅ |
+| 2 | Job 06:00 (GitHub Actions): GSC, GA4, crawler Website Audit, Trello, Sheets | ⏳ |
+| 3 | Execute + Claude (Worker → GitHub Actions → Claude Code dùng gói Claude) | ⏳ |
+| 4 | Lịch sử tự ghi + sao lưu Google Sheets + ghi ngược 2 cột Trạng thái/Link | ⏳ |
+| 5 | WordPress, Slack lead, nhập số liệu qua Claude in Chrome (Ahrefs, LinkedIn, FB/IG) | ⏳ |
+
+Các nút cần Worker (Cập nhật từ Trello/Sheets, Giao Claude, Đồng bộ Excel, Log Trello) hiện báo "chưa nối" cho tới khi đặt `VITE_API_URL`.
+
+## Quyết định đã chốt (khác brief gốc)
+
+- **AI dùng Claude thay Grok, 0đ phí thêm**: nút "Giao Claude" sẽ chạy Claude Code trong GitHub Actions bằng gói Claude đang có (token từ `claude setup-token`), dùng lại các skill KVY. Nút phụ "claude.ai ↗" chép prompt và mở claude.ai; dán kết quả lại vào task để duyệt.
+- **Không dùng Ahrefs API (trả phí)**: lỗi website do crawler tự viết chạy lúc 06:00. DR, ref. domains, backlinks, AI citations do Claude in Chrome đọc từ Ahrefs Webmaster Tools rồi ghi vào tab "Nhập số liệu" trong Google Sheets. LinkedIn và FB/IG lấy số cùng cách này trong lúc chờ duyệt API.
+- **Không làm Google Ads.** Web không có nút "Validate fix" của GSC.
+
+## Chạy thử (chế độ demo)
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Để trống `VITE_SUPABASE_URL` thì web chạy với dữ liệu mẫu, không cần đăng nhập.
+
+## Cài đặt thật
+
+### 1. Supabase
+1. Tạo project miễn phí ở supabase.com.
+2. SQL Editor → chạy `supabase/schema.sql`.
+3. Thêm email được phép: `insert into app_allowlist values ('email@kvytechnology.com');` (phải khớp `VITE_ALLOWED_EMAILS`).
+4. Authentication → Providers → Google: bật, dán Client ID/Secret (bước 2). Supabase chỉ xin scope `openid email profile`.
+5. Authentication → URL Configuration: Site URL = link Cloudflare Pages, thêm `http://localhost:5173` vào Redirect URLs.
+6. (Tuỳ chọn) nạp dữ liệu mẫu: điền `.env` rồi chạy `npm run seed`.
+
+### 2. Google OAuth (đăng nhập)
+Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web). Authorized redirect URI: `https://<project>.supabase.co/auth/v1/callback`. Thử email công ty trước; nếu Workspace chặn ứng dụng bên ngoài thì dùng email cá nhân và đổi allowlist.
+
+Quyền đọc GSC, GA4, Sheets **không** đi qua đăng nhập: giai đoạn 2 dùng service account riêng (thêm email service account vào GSC, GA4 và chia sẻ các file Sheets cho nó).
+
+### 3. Biến môi trường
+Xem `.env.example`.
+
+| Biến | Đặt ở đâu |
+|---|---|
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Cloudflare Pages + `.env` |
+| `VITE_ALLOWED_EMAILS` | Cloudflare Pages + `.env` |
+| `VITE_API_URL` | Cloudflare Pages (giai đoạn 2-3) |
+| `SUPABASE_SERVICE_ROLE_KEY` | chỉ `.env` máy bạn và GitHub Secrets. Không bao giờ đặt ở frontend |
+
+### 4. Deploy Cloudflare Pages
+Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git → chọn repo này.
+- Build command: `npm run build`
+- Output directory: `dist`
+- Environment variables: các biến `VITE_*` ở trên.
+
+`public/_redirects` đã cấu hình cho SPA.
+
+## Plan từ Google Sheets
+
+- Sheets là nơi lưu plan gốc. Sửa plan trong Sheets, web chỉ đọc lại (06:00 hoặc nút "⟳ Cập nhật từ Sheets").
+- **Cài đặt → Nguồn plan**: dán link Sheet, khai tab và ghép cột theo chữ cái. Có 4 loại tab: Plan nội dung, Mục tiêu quý, Pillar, Nhập số liệu.
+- Web chỉ ghi ngược 2 cột **Trạng thái** và **Link**.
+- **File .xlsx không hỗ trợ.** Mở file trong Google Drive → File → Lưu dưới dạng Google Trang tính trước.
+
+## Cấu trúc
+
+```
+src/
+  views/        Strategy, Calendar, Execute, Report, Log, Settings
+  components/   charts.tsx (Chart.js + bullet chart), ui.tsx
+  lib/          store.tsx (Supabase/demo), metrics.ts, date.ts, i18n.ts (EN/VI cho Report)
+  seed.ts       dữ liệu mẫu
+supabase/schema.sql
+scripts/seed.ts
+```
+
+`metrics_daily.kind`: `daily` (cộng dồn được), `rolling28` (snapshot 28 ngày, không cộng), `state` (lấy đầu/cuối kỳ). Ngày thiếu dữ liệu hiện "—", không nội suy.
+
+Đổi màu brand: sửa các biến trong `:root` ở `src/styles.css`.

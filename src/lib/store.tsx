@@ -1,0 +1,74 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createClient, type Session } from '@supabase/supabase-js'
+import { TABLES, type DB, type Row, type Table } from '../types'
+import { makeSeed } from '../seed'
+
+const env = import.meta.env
+export const supabase = env.VITE_SUPABASE_URL ? createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY) : null
+export const DEMO = !supabase
+export const ALLOWED = String(env.VITE_ALLOWED_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+const API = env.VITE_API_URL as string | undefined
+
+async function fetchAll(t: Table) {
+  const out: Row[] = []
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase!.from(t).select('*').range(from, from + 999)
+    if (error) throw new Error(`${t}: ${error.message}`)
+    out.push(...data); if (data.length < 1000) return out
+  }
+}
+
+type Ctx = {
+  db: DB; loading: boolean; error?: string
+  insert: (t: Table, row: Row) => Promise<void>
+  update: (t: Table, key: Row, patch: Row) => Promise<void>
+  /** Gọi Worker. Chưa có VITE_API_URL thì trả về false để UI báo "chưa nối". */
+  call: (path: string, body?: Row) => Promise<boolean>
+  toast: (msg: string) => void
+}
+const C = createContext<Ctx>(null as any)
+export const useStore = () => useContext(C)
+
+const match = (r: Row, key: Row) => Object.entries(key).every(([k, v]) => r[k] === v)
+
+export function StoreProvider({ session, children }: { session: Session | null; children: ReactNode }) {
+  const [db, setDb] = useState<DB>(() => (DEMO ? makeSeed() : (Object.fromEntries(TABLES.map(t => [t, []])) as DB)))
+  const [loading, setLoading] = useState(!DEMO)
+  const [error, setError] = useState<string>()
+  const [msg, setMsg] = useState<string>()
+
+  useEffect(() => {
+    if (DEMO || !session) return
+    Promise.all(TABLES.map(fetchAll))
+      .then(rs => setDb(Object.fromEntries(TABLES.map((t, i) => [t, rs[i]])) as DB))
+      .catch(e => setError(String(e.message || e)))
+      .finally(() => setLoading(false))
+  }, [session])
+
+  const ctx = useMemo<Ctx>(() => {
+    const toast = (m: string) => { setMsg(m); setTimeout(() => setMsg(undefined), 3500) }
+    return {
+      db, loading, error, toast,
+      async insert(t, row) {
+        if (t !== 'settings') row = { id: row.id ?? crypto.randomUUID(), ...row }
+        if (supabase) { const { error } = await supabase.from(t).insert(row); if (error) return toast('Lỗi: ' + error.message) }
+        setDb(d => ({ ...d, [t]: [...d[t], row] }))
+      },
+      async update(t, key, patch) {
+        if (supabase) { const { error } = await supabase.from(t).update(patch).match(key); if (error) return toast('Lỗi: ' + error.message) }
+        setDb(d => ({ ...d, [t]: d[t].map(r => (match(r, key) ? { ...r, ...patch } : r)) }))
+      },
+      async call(path, body) {
+        if (!API) return false
+        const token = (await supabase?.auth.getSession())?.data.session?.access_token
+        const res = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body || {}) })
+        if (!res.ok) toast(`Lỗi ${res.status}: ${await res.text()}`)
+        return res.ok
+      },
+    }
+  }, [db, loading, error])
+
+  return <C.Provider value={ctx}>{children}{msg && <div className="toast">{msg}</div>}</C.Provider>
+}
+
+export const setting = (db: DB, key: string, def: any = null) => db.settings.find(s => s.key === key)?.value ?? def
