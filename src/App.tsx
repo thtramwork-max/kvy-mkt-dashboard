@@ -47,9 +47,18 @@ function Shell({ email }: { email?: string }) {
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [ready, setReady] = useState(DEMO)
+  // Lỗi Supabase/Google trả về trên URL sau khi đăng nhập (VD "Database error saving new user")
+  const [authErr, setAuthErr] = useState(() => {
+    const p = new URLSearchParams(location.search + '&' + location.hash.replace(/^#/, ''))
+    return p.get('error_description') || p.get('error') || ''
+  })
   useEffect(() => {
     if (!supabase) return
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true) })
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) setAuthErr(error.message)
+      setSession(data.session); setReady(true)
+      if (location.search.includes('code=') || location.search.includes('error')) history.replaceState(null, '', location.pathname)
+    })
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => data.subscription.unsubscribe()
   }, [])
@@ -59,6 +68,7 @@ export default function App() {
   const email = session?.user.email?.toLowerCase()
   if (!session || (ALLOWED.length && !ALLOWED.includes(email!))) return <div className="login"><div className="card">
     <div className="logo dark">KVY Ops<small>Marketing command center</small></div>
+    {authErr && <p className="down">Lỗi đăng nhập: {decodeURIComponent(authErr.replace(/\+/g, ' '))}</p>}
     {session && <p className="down">Email {email} không có quyền truy cập. <a onClick={() => supabase!.auth.signOut()}>Đăng xuất</a></p>}
     {/* Supabase mặc định chỉ xin scope openid email profile */}
     {!session && <button className="btn p" onClick={() => supabase!.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin } })}>Đăng nhập bằng Google</button>}
