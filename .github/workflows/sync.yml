@@ -1,0 +1,48 @@
+name: KVY Ops sync
+run-name: KVY sync / ${{ inputs.only || 'all' }}
+on:
+  schedule:
+    - cron: '0 23 * * *'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'sheets,gsc,ga4,audit,trello (leave blank for all)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kvy-ops-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Sync dashboard
+        env:
+          SYNC_ONLY: ${{ inputs.only }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          GSC_SITE: ${{ vars.GSC_SITE }}
+          GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
+          TRELLO_BOARD_ID: ${{ vars.TRELLO_BOARD_ID }}
+          TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+          BRAND_TERMS: ${{ vars.BRAND_TERMS }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: |
+          if [ -n "$SYNC_ONLY" ]; then
+            node scripts/sync/index.ts "--only=$SYNC_ONLY"
+          else
+            node scripts/sync/index.ts
+          fi
