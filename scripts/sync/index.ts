@@ -17,7 +17,8 @@ async function main() {
     throw new SyncError('Tham số nguồn không hợp lệ')
   }
   const db = database()
-  const settings = Object.fromEntries((await db.read('settings', { order: 'key' })).map(row => [row.key, row.value]))
+  const readSettings = async () => Object.fromEntries((await db.read('settings', { order: 'key' })).map(row => [row.key, row.value]))
+  const settings = await readSettings()
   const api = clients(usage(db, settings.limits))
   let failures = 0
   for (const name of names) {
@@ -25,7 +26,7 @@ async function main() {
     let ok = true
     let message
     try {
-      message = await run({ db, settings, api })
+      message = await run({ db, settings: await readSettings(), api })
     } catch (error) {
       ok = false
       failures++
