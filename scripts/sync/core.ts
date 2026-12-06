@@ -1,5 +1,6 @@
 import { sign } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { REQUEST_LIMITS, USAGE_ZONES } from './limits.ts'
 
 export class SyncError extends Error {}
 export const requireEnv = (key) => {
@@ -77,15 +78,11 @@ export function database() {
   return { query, read, upsert, replace, insert: (table, body) => query(table, {}, 'POST', body) }
 }
 
-const DEFAULTS = {
-  google_auth: 40, sheets: 120, gsc_search: 1200, gsc_inspection: 2000,
-  ga4: 100, trello: 100, website: 360, slack: 20,
-}
 export function usage(db, limits) {
   async function reserve(service, units, optional) {
     const configured = Number(limits?.[service])
-    const limit = Number.isSafeInteger(configured) && configured > 0 ? Math.min(configured, DEFAULTS[service]) : DEFAULTS[service]
-    const day = dateIn(['ga4', 'gsc_inspection'].includes(service) ? 'America/Los_Angeles' : 'Asia/Ho_Chi_Minh')
+    const limit = Number.isSafeInteger(configured) && configured > 0 ? Math.min(configured, REQUEST_LIMITS[service]) : REQUEST_LIMITS[service]
+    const day = dateIn(USAGE_ZONES[service] ?? 'Asia/Ho_Chi_Minh')
     const filters = { service: `eq.${service}`, day: `eq.${day}` }
     await db.upsert('usage', [{ service, day, units: 0 }], 'service,day', true)
     for (let attempt = 0; attempt < 8; attempt++) {
@@ -123,7 +120,7 @@ export function clients(meter) {
     return data.access_token
   }
   async function external(service, url, options, optional = false) {
-    return json(await request(url, options, meter(service, optional)))
+    return json(await request(url, { redirect: 'error', ...options }, meter(service, optional)))
   }
   return {
     external, meter,

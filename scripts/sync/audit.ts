@@ -95,12 +95,13 @@ export async function audit({ db, api, settings }) {
   const policyByOrigin = new Map()
   const reserve = api.meter('website')
   async function get(url, delay = 500) {
-    const start = performance.now()
+    let start = 0
     const response = await request(url, { redirect: 'manual', headers: { 'user-agent': userAgent + '/1.0' } }, async () => {
       await reserve()
       const slot = Math.max(nextSlot, Date.now())
       nextSlot = slot + delay
       if (slot > Date.now()) await sleep(slot - Date.now())
+      start = performance.now()
     })
     return { response, ttfb: performance.now() - start }
   }

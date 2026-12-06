@@ -1,4 +1,4 @@
-import { clients, database, SyncError, usage } from './core.ts'
+import { clients, database, request, SyncError, usage } from './core.ts'
 import { sheets } from './sheets.ts'
 import { gsc } from './gsc.ts'
 import { ga4 } from './ga4.ts'
@@ -43,8 +43,8 @@ async function main() {
       try {
         const webhook = new URL(process.env.SLACK_WEBHOOK_URL)
         if (webhook.origin !== 'https://hooks.slack.com') throw new Error()
-        const response = await fetch(webhook, { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ text: `KVY Ops: đồng bộ ${source} gặp lỗi` }), signal: AbortSignal.timeout(10000) })
+        const response = await request(webhook, { method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ text: `KVY Ops: đồng bộ ${source} gặp lỗi` }) }, api.meter('slack', true))
         if (!response.ok) console.error('Slack: lỗi gửi thông báo')
         await response.body?.cancel()
       } catch { console.error('Slack: lỗi gửi thông báo') }
