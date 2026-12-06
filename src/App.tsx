@@ -26,7 +26,7 @@ function Shell({ email }: { email?: string }) {
     .map(row => {
       const configured = Number(configuredLimits[row.service])
       const limit = Number.isSafeInteger(configured) && configured > 0 ? Math.min(configured, REQUEST_LIMITS[row.service]) : REQUEST_LIMITS[row.service]
-      return { ...row, pct: Math.round(100 * row.units / limit) }
+      return { service: row.service, units: row.units, pct: Math.round(100 * row.units / limit) }
     })
   const ok = [...bySource.values()].filter(s => s.ok).length
   const backup = bySource.get('Sao lưu Sheets')

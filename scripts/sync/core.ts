@@ -37,7 +37,8 @@ async function json(response) {
     await response.body?.cancel()
     throw new SyncError(`HTTP ${response.status}`)
   }
-  return response.status === 204 || response.headers.get('content-length') === '0' ? null : response.json()
+  const body = await response.text()
+  return body ? JSON.parse(body) : null
 }
 
 export function database() {

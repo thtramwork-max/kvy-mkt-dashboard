@@ -1,5 +1,6 @@
 const allowedOrigins = new Set(['https://kvy-mkt-dashboard.pages.dev', 'http://localhost:5173'])
 const routes = new Map([['/sync/sheets', ['sheets', 5]], ['/sync/trello', ['trello', 2]]])
+const cooldowns = new Map()
 const github = 'https://api.github.com/repos/thtramwork-max/kvy-mkt-dashboard/actions/workflows/sync.yml'
 
 export default {
@@ -21,6 +22,8 @@ export default {
       return respond(503, 'Chưa cấu hình đồng bộ.')
     }
 
+    let claimedSource
+    let accepted = false
     try {
       const user = await fetch(new URL('/auth/v1/user', env.SUPABASE_URL), {
         headers: { apikey: env.SUPABASE_ANON_KEY, authorization: token }, redirect: 'error',
@@ -32,6 +35,11 @@ export default {
       if (!email || !allowlist.has(email.toLowerCase())) return respond(403, 'Tài khoản không được phép.')
 
       const [source, minutes] = route
+      const cooldown = () => respond(429, `Vui lòng chờ ${minutes} phút giữa các lần đồng bộ.`, { 'retry-after': String(minutes * 60) })
+      if ((cooldowns.get(source) ?? 0) > Date.now()) return cooldown()
+      // Protect concurrent clicks on this isolate before GitHub lists the new run.
+      cooldowns.set(source, Date.now() + minutes * 60000)
+      claimedSource = source
       const threshold = Date.now() - minutes * 60000
       const headers = { authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`, accept: 'application/vnd.github+json',
         'x-github-api-version': '2022-11-28', 'content-type': 'application/json', 'user-agent': 'KVY-Ops-Worker' }
@@ -47,15 +55,18 @@ export default {
         return input === 'all' || input.split(',').includes(source)
       })
       if (conflicting || recent.total_count > recent.workflow_runs.length) {
-        return respond(429, `Vui lòng chờ ${minutes} phút giữa các lần đồng bộ.`, { 'retry-after': String(minutes * 60) })
+        return cooldown()
       }
       const dispatched = await fetch(github + '/dispatches', {
         method: 'POST', headers, body: JSON.stringify({ ref: 'main', inputs: { only: source } }), redirect: 'error',
       })
       await dispatched.body?.cancel()
-      return dispatched.ok ? respond(202, 'Đã gửi yêu cầu đồng bộ.') : respond(502, 'Không khởi chạy được đồng bộ.')
+      accepted = dispatched.ok
+      return accepted ? respond(202, 'Đã gửi yêu cầu đồng bộ.') : respond(502, 'Không khởi chạy được đồng bộ.')
     } catch {
       return respond(502, 'Không kết nối được dịch vụ đồng bộ.')
+    } finally {
+      if (claimedSource && !accepted) cooldowns.delete(claimedSource)
     }
   },
 }
