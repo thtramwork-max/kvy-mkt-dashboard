@@ -33,9 +33,6 @@ async function main() {
     }
     try {
       await db.insert('sync_log', { source, ok, message })
-      if (name === 'sheets' && ok) {
-        await db.insert('sync_log', { source: 'Nhập số liệu (Chrome)', ok, message: 'Đã đọc dữ liệu nhập tay từ Sheets' })
-      }
     } catch {
       failures++
       console.error(source + ': không ghi được trạng thái')
