@@ -64,3 +64,7 @@ do $$ declare t text; begin
     end if;
   end loop;
 end $$;
+
+-- PostgREST access for the authenticated role (row access is governed by RLS).
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
