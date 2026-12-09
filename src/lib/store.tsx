@@ -10,14 +10,15 @@ export const ALLOWED = String(env.VITE_ALLOWED_EMAILS || '').split(',').map(s =>
 const API = env.VITE_API_URL as string | undefined
 
 // Chỉ tải dữ liệu 400 ngày gần nhất cho các bảng lớn dần theo thời gian (giữ egress Supabase thấp, xem docs/LIMITS.md)
-const RECENT: Partial<Record<Table, string>> = { metrics_daily: 'date', work_log: 'at', task_runs: 'ran_at', approvals: 'at', sync_log: 'at' }
+const RECENT: Partial<Record<Table, string>> = { metrics_daily: 'date', work_log: 'at', task_runs: 'ran_at', approvals: 'at', sync_log: 'at', usage: 'day' }
 const cutoff = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10)
 
 async function fetchAll(t: Table) {
   const out: Row[] = []
   for (let from = 0; ; from += 1000) {
     let q = supabase!.from('kvy_' + t).select('*')
-    if (RECENT[t]) q = q.gte(RECENT[t]!, cutoff)
+    if (t === 'usage') q = q.gte('day', new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10)).order('day').order('service')
+    else if (RECENT[t]) q = q.gte(RECENT[t]!, cutoff)
     const { data, error } = await q.range(from, from + 999)
     if (error) throw new Error(`${t}: ${error.message}`)
     out.push(...data); if (data.length < 1000) return out

@@ -157,5 +157,5 @@ export function makeSeed(now = new Date()): DB {
       { name: 'KVY_LinkedIn_Content_Plan_Final', url: '', tabs: [{ tab: 'Calendar', type: 'content', plan: 'LinkedIn Content Plan', columns: { id: 'A', channel: 'B', title: 'C', pillar: 'D', publish_date: 'E', status: 'F', link: 'G', trello_card: 'H' } }] }] },
     { key: 'plan_validation', value: [{ sheet: 'KVY_SEO_Master_Plan_Final', tab: 'Plan', cell: 'E27', problem: 'Thiếu ngày đăng', url: '' }, { sheet: 'KVY_LinkedIn_Content_Plan_Final', tab: 'Calendar', cell: 'B14', problem: 'Kênh "Linkedln" không hợp lệ', url: '' }] },
   ]
-  return { plans, tasks, task_runs: [], approvals: [], work_log, metrics_daily, gsc_queries, gsc_pages, ga4_channels, ga4_sources, tracked_keywords, audit_issues, social_posts, leads, sync_log, prompt_templates, settings }
+  return { plans, tasks, task_runs: [], approvals: [], work_log, metrics_daily, gsc_queries, gsc_pages, ga4_channels, ga4_sources, tracked_keywords, audit_issues, social_posts, leads, sync_log, prompt_templates, settings, usage: [] }
 }

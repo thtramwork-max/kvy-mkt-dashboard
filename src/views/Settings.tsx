@@ -4,12 +4,13 @@ import { Card } from '../components/ui'
 import type { Row } from '../types'
 
 const FIELDS: Record<string, [string, string][]> = {
-  content: [['id', 'ID'], ['channel', 'Kênh'], ['title', 'Tiêu đề'], ['pillar', 'Pillar'], ['publish_date', 'Ngày đăng dự kiến'], ['status', 'Trạng thái'], ['link', 'Link'], ['trello_card', 'Thẻ Trello']],
-  goals: [['kpi', 'KPI'], ['target', 'Target'], ['quarter', 'Quý'], ['metric', 'Nguồn số liệu']],
+  content: [['id', 'ID'], ['channel', 'Kênh'], ['title', 'Tiêu đề'], ['pillar', 'Pillar'], ['publish_date', 'Ngày đăng dự kiến'], ['status', 'Trạng thái'], ['published_at', 'Ngày đã đăng'], ['link', 'Link'], ['trello_card', 'Thẻ Trello']],
+  goals: [['kpi', 'KPI'], ['target', 'Target'], ['quarter', 'Quý'], ['metric', 'Nguồn số liệu'], ['agg', 'Phép tổng hợp']],
   pillars: [['name', 'Tên pillar'], ['pct', '% mục tiêu']],
+  keywords: [['query', 'Từ khoá']],
   manual: [['date', 'Ngày'], ['source', 'Nguồn'], ['metric', 'Chỉ số'], ['value', 'Giá trị']],
 }
-const TYPES: [string, string][] = [['content', 'Plan nội dung'], ['goals', 'Mục tiêu quý'], ['pillars', 'Pillar'], ['manual', 'Nhập số liệu (Chrome / tay)']]
+const TYPES: [string, string][] = [['content', 'Plan nội dung'], ['goals', 'Mục tiêu quý'], ['pillars', 'Pillar'], ['manual', 'Nhập số liệu (Chrome / tay)'], ['keywords', 'Tracked keywords']]
 
 export function Settings() {
   const { db, update, insert, toast } = useStore()
@@ -30,7 +31,7 @@ export function Settings() {
     </Card>}
 
     <Card className="mb" title="Nguồn plan (Google Sheets)" right={<button className="btn p" onClick={() => save('plan_sources', src)}>Lưu</button>}>
-      <div className="muted mb">Plan gốc nằm trong Google Sheets, web chỉ đọc lại. Web chỉ ghi ngược 2 cột: Trạng thái và Link. File .xlsx phải lưu sang Google Sheets trước. Nhập cột theo chữ cái (A, B, C…).</div>
+      <div className="muted mb">Plan gốc nằm trong Google Sheets, web chỉ đọc lại. File .xlsx phải lưu sang Google Sheets trước. Nhập cột theo chữ cái (A, B, C…).</div>
       {src.map((s, si) => <div key={si} className="srcbox">
         <div className="row"><input style={{ flex: 1 }} value={s.name} placeholder="Tên" onChange={e => set(c => { c[si].name = e.target.value })} />
           <input style={{ flex: 3 }} value={s.url} placeholder="Link Google Sheet" onChange={e => set(c => { c[si].url = e.target.value })} />
