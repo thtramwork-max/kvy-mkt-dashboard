@@ -12,7 +12,10 @@ const jobs = {
 
 async function main() {
   const [arg, extra] = process.argv.slice(2)
-  const names = arg?.startsWith('--only=') ? [...new Set(arg.slice(7).split(','))] : Object.keys(jobs)
+  const trelloConfigured = ['TRELLO_KEY', 'TRELLO_TOKEN', 'TRELLO_BOARD_ID'].every(key => process.env[key]?.trim())
+  const defaultNames = Object.keys(jobs).filter(name => name !== 'trello' || trelloConfigured)
+  if (!arg && !trelloConfigured) console.log('Trello: bỏ qua vì chưa cấu hình')
+  const names = arg?.startsWith('--only=') ? [...new Set(arg.slice(7).split(','))] : defaultNames
   if (extra || (arg && !arg.startsWith('--only=')) || names.some(name => !Object.hasOwn(jobs, name))) {
     throw new SyncError('Tham số nguồn không hợp lệ')
   }
