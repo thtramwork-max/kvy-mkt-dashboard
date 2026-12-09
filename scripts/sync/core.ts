@@ -127,10 +127,30 @@ export function clients(meter) {
     external, meter,
     async google(service, scope, url, body, optional = false) {
       const token = await googleToken('https://www.googleapis.com/auth/' + scope)
-      return external(service, url, {
-        method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      const response = await request(url, {
+        redirect: 'error',
+        method: body ? 'POST' : 'GET',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
         body: body ? JSON.stringify(body) : undefined,
-      }, optional)
+      }, meter(service, optional))
+      if (response.status === 403) {
+        const { error } = await response.json().catch(() => ({})) ?? {}
+        const reasons = [
+          ...(Array.isArray(error?.details) ? error.details : []),
+          ...(Array.isArray(error?.errors) ? error.errors : []),
+        ].map(item => item?.reason)
+        if (reasons.includes('SERVICE_DISABLED') || reasons.includes('accessNotConfigured')) {
+          throw new SyncError('HTTP 403: API chưa bật hoặc chưa được cấu hình trong Google Cloud')
+        }
+        if (reasons.includes('ACCESS_TOKEN_SCOPE_INSUFFICIENT') || reasons.includes('insufficientPermissions')) {
+          throw new SyncError('HTTP 403: quyền OAuth không đủ để gọi API Google')
+        }
+        if (/does not have sufficient permission|does not have access/i.test(error?.message ?? '')) {
+          throw new SyncError('HTTP 403: tài khoản dịch vụ thiếu quyền trên tài sản Google')
+        }
+        throw new SyncError('HTTP 403: Google từ chối truy cập API')
+      }
+      return json(response)
     },
   }
 }
