@@ -1,12 +1,12 @@
 name: KVY Ops sync
-run-name: KVY sync / ${{ inputs.only || 'all' }}
+run-name: KVY sync / ${{ inputs.only || 'gsc,ga4,audit' }}
 on:
   schedule:
     - cron: '0 23 * * *'
   workflow_dispatch:
     inputs:
       only:
-        description: 'sheets,gsc,ga4,audit,trello (leave blank for all)'
+        description: 'sheets,gsc,ga4,audit,trello (default: gsc,ga4,audit)'
         required: false
         type: string
 
@@ -29,7 +29,7 @@ jobs:
           package-manager-cache: false
       - name: Sync dashboard
         env:
-          SYNC_ONLY: ${{ inputs.only }}
+          SYNC_ONLY: ${{ inputs.only || 'gsc,ga4,audit' }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
@@ -40,9 +40,4 @@ jobs:
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
           BRAND_TERMS: ${{ vars.BRAND_TERMS }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: |
-          if [ -n "$SYNC_ONLY" ]; then
-            node scripts/sync/index.ts "--only=$SYNC_ONLY"
-          else
-            node scripts/sync/index.ts
-          fi
+        run: node scripts/sync/index.ts "--only=$SYNC_ONLY"
