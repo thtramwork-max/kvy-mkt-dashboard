@@ -97,7 +97,7 @@ GitHub Actions → **KVY Ops sync** → **Run workflow**. Để trống `only` �
 
 1. Trong **GitHub → Settings → Secrets and variables → Actions**, đặt Secrets `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_SA_KEY`, `TRELLO_KEY`, `TRELLO_TOKEN`, `CLOUDFLARE_API_TOKEN`, `GH_DISPATCH_TOKEN` và `SLACK_WEBHOOK_URL` nếu muốn nhận báo lỗi. GitHub token chỉ cấp quyền Actions đọc/ghi cho repo này.
 2. Đặt Variables `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GSC_SITE`, `GA4_PROPERTY_ID`, `TRELLO_BOARD_ID`, `CLOUDFLARE_ACCOUNT_ID`, `ALLOWED_EMAILS` và `BRAND_TERMS` nếu cần. Không đặt secret làm biến Vite.
-3. Google Cloud phải bật Sheets API, Search Console API và Analytics Data API. Chia sẻ Sheet (Viewer), GSC (Full để URL Inspection hoạt động) và GA4 (Viewer) cho service account. Trong Cài đặt của KVY Ops, khai tab và cột theo tài liệu bàn giao. Dòng 1 của mỗi tab là tiêu đề. Khai tab **Tracked keywords** nếu muốn quản lý danh sách theo Sheet.
+3. Google Cloud phải bật Sheets API, Search Console API và Analytics Data API. Chia sẻ Sheet (Viewer), GSC (Restricted: chỉ đọc là đủ; chỉ nâng lên Full nếu bước URL Inspection báo 403) và GA4 (Viewer) cho service account. Trong Cài đặt của KVY Ops, khai tab và cột theo tài liệu bàn giao. Dòng 1 của mỗi tab là tiêu đề. Khai tab **Tracked keywords** nếu muốn quản lý danh sách theo Sheet.
 4. Nếu tên cột hoặc nhãn Trello khác tên chuẩn, thêm `kvy_settings.trello_mappings` với `lists` (tên/ID → `todo`, `running`, `review`, `done` hoặc `ignore`) và `labels` (tên/ID → loại task).
 5. Chạy **Deploy sync Worker** và đặt URL Workers vào `VITE_API_URL` trên Cloudflare Pages, rồi deploy lại Pages. Sau khi bấm đồng bộ, tải lại dashboard khi job đã chạy xong.
 

@@ -121,7 +121,7 @@ Mọi bảng có tiền tố `kvy_`. Frontend đọc trong `src/views/*`, xem `s
 1. APIs & Services → Library → bật **Google Search Console API**, **Google Analytics Data API**, **Google Sheets API**.
 2. IAM & Admin → Service Accounts → Create `kvy-sync` → tab Keys → Add key → JSON. Nội dung file = `GOOGLE_SA_KEY`.
 3. Thêm email service account (`kvy-sync@kvy-ops.iam.gserviceaccount.com`) vào:
-   - **GSC**: Settings → Users and permissions → **Full** (Restricted không gọi được URL Inspection).
+   - **GSC**: Settings → Users and permissions → **Restricted** (script chỉ dùng scope `webmasters.readonly`). Chỉ nâng lên **Full** nếu bước URL Inspection báo HTTP 403. Không bao giờ cấp Owner.
    - **GA4**: Admin → Property access management → **Viewer**.
    - **Các file Google Sheets plan**: Share → **Viewer** (giai đoạn 4 mới cần Editor).
 
