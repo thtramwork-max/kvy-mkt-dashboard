@@ -12,6 +12,8 @@ function monthsBefore(date, months) {
 export async function gsc({ db, settings, api }) {
   const site = requireEnv('GSC_SITE')
   const endpoint = 'https://www.googleapis.com/webmasters/v3/sites/' + encodeURIComponent(site) + '/searchAnalytics/query'
+  // Service accounts must add the property to their own Search Console list once, or queries return 403/empty.
+  await api.google('gsc_search', 'webmasters', 'https://www.googleapis.com/webmasters/v3/sites/' + encodeURIComponent(site), null, false, 'PUT')
   async function search(startDate, endDate, dimensions, limit = 25000) {
     const result = []
     for (let startRow = 0; ; startRow += limit) {

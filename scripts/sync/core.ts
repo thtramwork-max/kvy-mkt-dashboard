@@ -125,11 +125,11 @@ export function clients(meter) {
   }
   return {
     external, meter,
-    async google(service, scope, url, body, optional = false) {
+    async google(service, scope, url, body, optional = false, method = undefined) {
       const token = await googleToken('https://www.googleapis.com/auth/' + scope)
       const response = await request(url, {
         redirect: 'error',
-        method: body ? 'POST' : 'GET',
+        method: method ?? (body ? 'POST' : 'GET'),
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
         body: body ? JSON.stringify(body) : undefined,
       }, meter(service, optional))
