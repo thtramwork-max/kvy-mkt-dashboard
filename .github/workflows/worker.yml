@@ -39,14 +39,13 @@ jobs:
           : "${GH_DISPATCH_TOKEN:?Missing GH_DISPATCH_TOKEN}"
           : "${SUPABASE_URL:?Missing SUPABASE_URL}"
           : "${SUPABASE_ANON_KEY:?Missing SUPABASE_ANON_KEY}"
-          : "${ALLOWED_EMAILS:?Missing ALLOWED_EMAILS}"
           export KVY_WORKER_SECRETS="$(mktemp)"
           trap 'rm -f "$KVY_WORKER_SECRETS"' EXIT
           node --input-type=module - <<'JS'
           import { writeFileSync } from 'node:fs'
           const keys = ['GH_DISPATCH_TOKEN', 'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'ALLOWED_EMAILS']
           writeFileSync(process.env.KVY_WORKER_SECRETS,
-            JSON.stringify(Object.fromEntries(keys.map(key => [key, process.env[key]]))), { mode: 0o600 })
+            JSON.stringify(Object.fromEntries(keys.filter(key => process.env[key]).map(key => [key, process.env[key]]))), { mode: 0o600 })
           JS
           if ! npx --yes wrangler@4 deploy --secrets-file "$KVY_WORKER_SECRETS" >/dev/null 2>&1; then
             printf '%s\n' 'Worker deployment failed.'

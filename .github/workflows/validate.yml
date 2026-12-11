@@ -44,10 +44,9 @@ jobs:
           GSC_SITE_SET: ${{ vars.GSC_SITE != '' }}
           GA4_PROPERTY_ID_SET: ${{ vars.GA4_PROPERTY_ID != '' }}
           CLOUDFLARE_ACCOUNT_ID_SET: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
-          ALLOWED_EMAILS_SET: ${{ vars.ALLOWED_EMAILS != '' }}
         run: |
           missing=0
-          for name in SUPABASE_SERVICE_ROLE_KEY GOOGLE_SA_KEY CLOUDFLARE_API_TOKEN GH_DISPATCH_TOKEN SUPABASE_URL SUPABASE_ANON_KEY GSC_SITE GA4_PROPERTY_ID CLOUDFLARE_ACCOUNT_ID ALLOWED_EMAILS; do
+          for name in SUPABASE_SERVICE_ROLE_KEY GOOGLE_SA_KEY CLOUDFLARE_API_TOKEN GH_DISPATCH_TOKEN SUPABASE_URL SUPABASE_ANON_KEY GSC_SITE GA4_PROPERTY_ID CLOUDFLARE_ACCOUNT_ID; do
             flag="${name}_SET"
             if [[ "${!flag}" != true ]]; then
               echo "::error::Missing GitHub Actions configuration: $name"

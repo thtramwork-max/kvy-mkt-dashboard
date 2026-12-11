@@ -18,7 +18,7 @@ export default {
     if (request.method !== 'POST') return respond(405, 'Chỉ hỗ trợ POST.', { allow: 'POST, OPTIONS' })
     const token = request.headers.get('authorization') ?? ''
     if (!/^Bearer [^\s]+$/.test(token)) return respond(401, 'Cần đăng nhập.')
-    if (!env.SUPABASE_ANON_KEY || !env.SUPABASE_URL || !env.ALLOWED_EMAILS || !env.GH_DISPATCH_TOKEN) {
+    if (!env.SUPABASE_ANON_KEY || !env.SUPABASE_URL || !env.GH_DISPATCH_TOKEN) {
       return respond(503, 'Chưa cấu hình đồng bộ.')
     }
 
@@ -31,8 +31,18 @@ export default {
       if (user.status === 401 || user.status === 403) return respond(401, 'Phiên đăng nhập đã hết hạn.')
       if (!user.ok) return respond(502, 'Không kết nối được dịch vụ xác thực.')
       const { email } = await user.json()
-      const allowlist = new Set(env.ALLOWED_EMAILS.split(',').map(item => item.trim().toLowerCase()).filter(Boolean))
-      if (!email || !allowlist.has(email.toLowerCase())) return respond(403, 'Tài khoản không được phép.')
+      if (!email) return respond(403, 'Tài khoản không được phép.')
+      // kvy_allowlist là danh sách duy nhất (admin quản lý ở Cài đặt → Thành viên). Đọc bằng token của chính người gọi nên RLS vẫn áp dụng.
+      const member = await fetch(new URL(`/rest/v1/kvy_allowlist?select=role&email=eq.${encodeURIComponent(email.toLowerCase())}`, env.SUPABASE_URL), {
+        headers: { apikey: env.SUPABASE_ANON_KEY, authorization: token, accept: 'application/json' }, redirect: 'error',
+      })
+      let allowed
+      if (member.ok) allowed = (await member.json()).length > 0
+      else if (env.ALLOWED_EMAILS) {
+        // Dự phòng khi Supabase chưa chạy phần SQL "Thành viên".
+        allowed = env.ALLOWED_EMAILS.split(',').map(item => item.trim().toLowerCase()).includes(email.toLowerCase())
+      } else return respond(502, 'Không kiểm tra được quyền truy cập.')
+      if (!allowed) return respond(403, 'Tài khoản không được phép.')
 
       const [source, minutes] = route
       const cooldown = () => respond(429, `Vui lòng chờ ${minutes} phút giữa các lần đồng bộ.`, { 'retry-after': String(minutes * 60) })
