@@ -47,8 +47,11 @@ jobs:
           writeFileSync(process.env.KVY_WORKER_SECRETS,
             JSON.stringify(Object.fromEntries(keys.filter(key => process.env[key]).map(key => [key, process.env[key]]))), { mode: 0o600 })
           JS
-          if ! npx --yes wrangler@4 deploy --secrets-file "$KVY_WORKER_SECRETS" >/dev/null 2>&1; then
+          out="$(mktemp)"
+          trap 'rm -f "$KVY_WORKER_SECRETS" "$out"' EXIT
+          if ! npx --yes wrangler@4 deploy --secrets-file "$KVY_WORKER_SECRETS" >"$out" 2>&1; then
             printf '%s\n' 'Worker deployment failed.'
             exit 1
           fi
-          printf '%s\n' 'Worker deployed.'
+          # Chỉ in địa chỉ công khai của Worker (web cần địa chỉ này), không in gì khác.
+          printf 'Worker deployed: %s\n' "$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' "$out" | head -1)"
