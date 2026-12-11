@@ -6,6 +6,7 @@ import { makeSeed } from '../seed'
 const env = import.meta.env
 export const supabase = env.VITE_SUPABASE_URL ? createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_ANON_KEY) : null
 export const DEMO = !supabase
+/** Chỉ dùng dự phòng khi Supabase chưa chạy phần SQL "Thành viên" trong schema.sql. */
 export const ALLOWED = String(env.VITE_ALLOWED_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
 const API = env.VITE_API_URL as string | undefined
 
@@ -27,6 +28,8 @@ async function fetchAll(t: Table) {
 
 type Ctx = {
   db: DB; loading: boolean; error?: string
+  /** Vai trò trong kvy_allowlist; demo mặc định là admin để thử trang Thành viên. */
+  role: 'admin' | 'member'; email?: string
   insert: (t: Table, row: Row) => Promise<void>
   update: (t: Table, key: Row, patch: Row) => Promise<void>
   /** Gọi Worker. Chưa có VITE_API_URL thì trả về false để UI báo "chưa nối". */
@@ -38,7 +41,7 @@ export const useStore = () => useContext(C)
 
 const match = (r: Row, key: Row) => Object.entries(key).every(([k, v]) => r[k] === v)
 
-export function StoreProvider({ session, children }: { session: Session | null; children: ReactNode }) {
+export function StoreProvider({ session, role = 'admin', children }: { session: Session | null; role?: 'admin' | 'member'; children: ReactNode }) {
   const [db, setDb] = useState<DB>(() => (DEMO ? makeSeed() : (Object.fromEntries(TABLES.map(t => [t, []])) as DB)))
   const [loading, setLoading] = useState(!DEMO)
   const [error, setError] = useState<string>()
@@ -55,7 +58,7 @@ export function StoreProvider({ session, children }: { session: Session | null; 
   const ctx = useMemo<Ctx>(() => {
     const toast = (m: string) => { setMsg(m); setTimeout(() => setMsg(undefined), 3500) }
     return {
-      db, loading, error, toast,
+      db, loading, error, toast, role, email: session?.user.email?.toLowerCase(),
       async insert(t, row) {
         if (t !== 'settings') row = { id: row.id ?? crypto.randomUUID(), ...row }
         if (supabase) { const { error } = await supabase.from('kvy_' + t).insert(row); if (error) return toast('Lỗi: ' + error.message) }
@@ -73,7 +76,7 @@ export function StoreProvider({ session, children }: { session: Session | null; 
         return res.ok
       },
     }
-  }, [db, loading, error])
+  }, [db, loading, error, role, session])
 
   return <C.Provider value={ctx}>{children}{msg && <div className="toast">{msg}</div>}</C.Provider>
 }

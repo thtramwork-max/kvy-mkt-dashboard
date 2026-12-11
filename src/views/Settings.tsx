@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { setting, useStore, ALLOWED, DEMO } from '../lib/store'
+import { setting, useStore } from '../lib/store'
+import { Members } from './Members'
 import { Card } from '../components/ui'
 import type { Row } from '../types'
 
@@ -48,12 +49,11 @@ export function Settings() {
       <button className="btn" onClick={() => set(c => { c.push({ name: '', url: '', tabs: [{ tab: '', type: 'content', columns: {} }] }) })}>+ Thêm Sheet</button>
     </Card>
 
+    <Members />
+
     <div className="grid g11">
       <Card title="Giới hạn token Claude mỗi tháng" right={<button className="btn p" onClick={() => save('token_limit', +limit)}>Lưu</button>}>
         <input type="number" value={limit} onChange={e => setLimit(e.target.value)} /> <span className="muted">Cảnh báo ở 80%, chặn nút "Giao Claude" ở 100%.</span>
-      </Card>
-      <Card title="Truy cập">
-        <div className="muted">{DEMO ? 'Chế độ demo: chưa cấu hình Supabase nên không cần đăng nhập.' : `Email được phép: ${ALLOWED.join(', ') || '(chưa đặt VITE_ALLOWED_EMAILS)'}`}</div>
       </Card>
     </div>
   </section>
