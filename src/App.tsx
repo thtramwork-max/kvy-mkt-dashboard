@@ -12,9 +12,12 @@ import { REQUEST_LIMITS, USAGE_ZONES } from '../scripts/sync/limits'
 const NAV: [string, string][] = [['strategy', 'Strategy'], ['execute', 'Execute'], ['report', 'Report'], ['log', 'Lịch sử'], ['settings', 'Cài đặt']]
 
 function Shell({ email }: { email?: string }) {
-  const { db, loading, error } = useStore()
-  const [view, setView] = useState(() => location.hash.slice(1) || 'strategy')
-  useEffect(() => { const f = () => setView(location.hash.slice(1) || 'strategy'); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  const { db, loading, error, role } = useStore()
+  // Member chỉ dùng được Report; các trang khác hiện mờ, không bấm được.
+  const locked = (k: string) => role === 'member' && k !== 'report'
+  const pick = () => { const v = location.hash.slice(1) || (role === 'member' ? 'report' : 'strategy'); return locked(v) ? 'report' : v }
+  const [view, setView] = useState(pick)
+  useEffect(() => { const f = () => setView(pick()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [role])
   const tok = useTokens()
   const latest = db.sync_log.reduce((m: any, s) => (!m || +new Date(s.at) > +new Date(m.at) ? s : m), null)
   const lastDay = latest ? vnDay(latest.at) : ''
@@ -36,7 +39,7 @@ function Shell({ email }: { email?: string }) {
   return <div className="app">
     <aside>
       <div className="logo">KVY Ops<small>Marketing command center</small></div>
-      {NAV.map(([k, l]) => <a key={k} href={'#' + k} className={`nav${view === k ? ' on' : ''}`}>{l}{k === 'execute' && pending > 0 && <span className="n">{pending}</span>}</a>)}
+      {NAV.map(([k, l]) => locked(k) ? <span key={k} className="nav off" aria-disabled="true" title="Chỉ admin mới mở được trang này">{l}</span> : <a key={k} href={'#' + k} className={`nav${view === k ? ' on' : ''}`}>{l}{k === 'execute' && pending > 0 && <span className="n">{pending}</span>}</a>)}
       <div className="side-foot">
         {latest ? <><span className={`dot ${ok === bySource.size ? '' : 'bad'}`} />Đồng bộ {lastDay === vnDay(new Date().toISOString()) ? hm(latest.at) : dm(lastDay)}<br />
           Sao lưu Sheets {backup ? `${hm(backup.at)} ${backup.ok ? '✓' : '✗'}` : '—'}<br />
