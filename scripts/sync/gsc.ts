@@ -1,4 +1,4 @@
-import { dates, dateIn, daysBetween, metric, percent, requireEnv, shift, SyncError } from './core.ts'
+import { dates, dateIn, daysBetween, metric, monday, percent, requireEnv, shift, SyncError } from './core.ts'
 const scope = 'webmasters.readonly'
 const asCounts = row => ({ clicks: row.clicks, impressions: row.impressions, ctr: row.ctr * 100, position: row.position })
 
@@ -91,8 +91,49 @@ export async function gsc({ db, settings, api }) {
     })
   }
   await db.upsert('metrics_daily', totals, 'source,metric,date')
+  // Bản tuần lỗi (VD chưa tạo bảng) không làm hỏng số liệu ngày đã lưu ở trên.
+  let note = ''
+  try { note = await weekly({ db, search, queryByDate, end, from: oldestQueryDate, tracked }) }
+  catch (failure) { note = ' · chưa lưu được bản tuần: ' + (failure?.message ?? failure) }
   await inspect({ db, settings, api, site, pages })
-  return `Đã đồng bộ ${totals.length} chỉ số theo ngày`
+  return `Đã đồng bộ ${totals.length} chỉ số theo ngày` + note
+}
+
+/** Lưu query và trang của mỗi tuần đã đủ 7 ngày (thứ Hai → Chủ nhật). Tuần đã lưu thì giữ nguyên, không tính lại. */
+async function weekly({ db, search, queryByDate, end, from, tracked }) {
+  const [latest] = await db.query('gsc_weekly', { select: 'week', order: 'week.desc', limit: 1 })
+  let first = monday(from)
+  if (first < from) first = shift(first, 7)
+  if (latest && shift(latest.week, 7) > first) first = shift(latest.week, 7)
+  const weeks = []
+  for (let week = first; shift(week, 6) <= end; week = shift(week, 7)) weeks.push(week)
+  if (!weeks.length) return ''
+  const pagesByDate = new Map()
+  for (const row of await search(weeks[0], shift(weeks.at(-1), 6), ['date', 'page'])) {
+    if (!pagesByDate.has(row.keys[0])) pagesByDate.set(row.keys[0], [])
+    pagesByDate.get(row.keys[0]).push(row)
+  }
+  const keep = new Set(tracked.map(row => row.query.toLowerCase()))
+  const rows = []
+  for (const week of weeks) {
+    const days = dates(week, shift(week, 6))
+    for (const [kind, byDay, cap] of [['query', queryByDate, 1000], ['page', pagesByDate, 2000]]) {
+      const sums = new Map()
+      for (const row of days.flatMap(day => byDay.get(day) ?? [])) {
+        const total = sums.get(row.keys[1]) ?? { clicks: 0, impressions: 0, weighted: 0 }
+        total.clicks += row.clicks
+        total.impressions += row.impressions
+        total.weighted += row.position * row.impressions
+        sums.set(row.keys[1], total)
+      }
+      const list = [...sums].map(([key, total]) => ({ week, kind, key, clicks: total.clicks, impressions: total.impressions,
+        ctr: percent(total.clicks, total.impressions), position: total.impressions ? total.weighted / total.impressions : null }))
+        .sort((a, b) => b.impressions - a.impressions)
+      rows.push(...list.filter((row, index) => index < cap || (kind === 'query' && keep.has(row.key.toLowerCase()))))
+    }
+  }
+  await db.upsert('gsc_weekly', rows, 'week,kind,key', true)
+  return ` · đã lưu ${weeks.length} tuần`
 }
 
 async function inspect({ db, settings, api, site, pages }) {

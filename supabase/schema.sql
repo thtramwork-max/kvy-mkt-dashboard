@@ -116,3 +116,16 @@ create policy allowlist_admin_update on kvy_allowlist for update to authenticate
 create policy allowlist_admin_delete on kvy_allowlist for delete to authenticated using (kvy_is_admin());
 -- Gán admin đầu tiên (đổi email cho đúng):
 -- update kvy_allowlist set role = 'admin' where email = 'ban@kvytechnology.com';
+
+-- Báo cáo tuần (Weekly SEO + AEO). Mỗi tuần (thứ Hai → Chủ nhật) lưu một lần, không tính lại.
+create table if not exists kvy_gsc_weekly (week date not null, kind text not null check (kind in ('query','page')), key text not null,
+  clicks int, impressions int, ctr real, position real, primary key (week, kind, key));
+create table if not exists kvy_ga4_weekly (week date not null, source text not null, channel text, sessions int, key_events int, primary key (week, source));
+do $$ declare t text; begin
+  foreach t in array array['kvy_gsc_weekly','kvy_ga4_weekly'] loop
+    execute format('alter table %I enable row level security', t);
+    execute format('drop policy if exists allowlist_all on %I', t);
+    execute format('create policy allowlist_all on %I for all to authenticated using (kvy_is_allowed()) with check (kvy_is_allowed())', t);
+    execute format('grant select, insert, update, delete on %I to authenticated', t);
+  end loop;
+end $$;

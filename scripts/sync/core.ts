@@ -16,6 +16,8 @@ export function shift(date, days) {
 }
 export const daysBetween = (start, end) => Math.round((Date.parse(end) - Date.parse(start)) / 86400000)
 export const dates = (start, end) => Array.from({ length: Math.max(0, daysBetween(start, end) + 1) }, (_, i) => shift(start, i))
+/** Thứ Hai của tuần chứa ngày này (tuần thứ Hai → Chủ nhật). */
+export const monday = (date) => shift(date, -((new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7))
 export const percent = (numerator, denominator) => denominator ? 100 * numerator / denominator : 0
 export const metric = (source, metric, date, value, kind = 'daily') => ({ source, metric, date, value, kind })
 

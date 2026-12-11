@@ -1,4 +1,4 @@
-import { dateIn, metric, requireEnv, shift, SyncError } from './core.ts'
+import { dateIn, metric, monday, requireEnv, shift, SyncError } from './core.ts'
 const scope = 'analytics.readonly'
 const aiSource = value => /(^|[^a-z0-9])(chatgpt|openai|perplexity|gemini|claude|copilot|you\.com|poe)([^a-z0-9]|$)/i.test(value)
 const iso = value => value.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3')
@@ -63,5 +63,35 @@ export async function ga4({ db, api }) {
   await db.replace('ga4_channels', 'channel', channelRows)
   await db.replace('ga4_sources', 'source', sourceRows)
   await db.upsert('metrics_daily', metrics, 'source,metric,date')
-  return `Đã đồng bộ ${metrics.length} chỉ số theo ngày`
+  let note = ''
+  try { note = await weekly() } catch (failure) { note = ' · chưa lưu được bản tuần: ' + (failure?.message ?? failure) }
+  return `Đã đồng bộ ${metrics.length} chỉ số theo ngày` + note
+
+  /** Source / medium mỗi tuần đã đủ 7 ngày, lưu một lần (báo cáo Weekly · AEO). Tối đa 12 tuần ở lần đầu. */
+  async function weekly() {
+    const [latest] = await db.query('ga4_weekly', { select: 'week', order: 'week.desc', limit: 1 })
+    const lastWeek = monday(shift(shift(dateIn('America/Los_Angeles'), -1), -6))
+    const first = latest ? shift(latest.week, 7) : shift(lastWeek, -77)
+    if (first > lastWeek) return ''
+    const report = await api.google('ga4', scope, base + ':runReport', run(first, shift(lastWeek, 6),
+      ['isoYearIsoWeek', 'sessionSourceMedium', 'sessionDefaultChannelGroup'], ['sessions', 'keyEvents'], { limit: '100000' }))
+    checkQuota(report)
+    const isoMonday = value => {
+      const year = Number(value.slice(0, 4)), week = Number(value.slice(4))
+      const jan4 = new Date(Date.UTC(year, 0, 4))
+      return shift(jan4.toISOString().slice(0, 10), (week - 1) * 7 - (jan4.getUTCDay() + 6) % 7)
+    }
+    const rows = new Map()
+    for (const row of report.rows ?? []) {
+      const [week, source, channel] = row.dimensionValues.map(value => value.value)
+      const key = isoMonday(week) + '|' + source
+      const current = rows.get(key) ?? { week: isoMonday(week), source, channel, sessions: 0, key_events: 0 }
+      current.sessions += Number(row.metricValues[0].value)
+      current.key_events += Math.round(Number(row.metricValues[1].value))
+      rows.set(key, current)
+    }
+    const list = [...rows.values()].filter(row => row.week >= first && row.week <= lastWeek)
+    await db.upsert('ga4_weekly', list, 'week,source', true)
+    return ` · đã lưu ${new Set(list.map(row => row.week)).size} tuần`
+  }
 }
