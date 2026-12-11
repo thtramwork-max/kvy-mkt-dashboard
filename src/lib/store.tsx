@@ -8,7 +8,8 @@ export const supabase = env.VITE_SUPABASE_URL ? createClient(env.VITE_SUPABASE_U
 export const DEMO = !supabase
 /** Chỉ dùng dự phòng khi Supabase chưa chạy phần SQL "Thành viên" trong schema.sql. */
 export const ALLOWED = String(env.VITE_ALLOWED_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
-const API = env.VITE_API_URL as string | undefined
+// Địa chỉ Worker công khai (không phải bí mật). VITE_API_URL nếu đặt sẽ được ưu tiên. Demo không gọi Worker.
+const API = DEMO ? undefined : ((env.VITE_API_URL as string | undefined) || 'https://kvy-ops-api.thtram-work.workers.dev')
 
 // Chỉ tải dữ liệu 400 ngày gần nhất cho các bảng lớn dần theo thời gian (giữ egress Supabase thấp, xem docs/LIMITS.md)
 const RECENT: Partial<Record<Table, string>> = { gsc_weekly: 'week', ga4_weekly: 'week', metrics_daily: 'date', work_log: 'at', task_runs: 'ran_at', approvals: 'at', sync_log: 'at', usage: 'day' }
