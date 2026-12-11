@@ -72,7 +72,7 @@ export default {
       })
       await dispatched.body?.cancel()
       accepted = dispatched.ok
-      return accepted ? respond(202, 'Đã gửi yêu cầu đồng bộ.') : respond(502, 'Không khởi chạy được đồng bộ.')
+      return accepted ? respond(202, 'Đã gửi yêu cầu đồng bộ.') : respond(502, `Không khởi chạy được đồng bộ (GitHub ${dispatched.status}${dispatched.status === 403 || dispatched.status === 404 ? ': GH_DISPATCH_TOKEN thiếu quyền Actions: Read and write' : ''}).`)
     } catch {
       return respond(502, 'Không kết nối được dịch vụ đồng bộ.')
     } finally {
