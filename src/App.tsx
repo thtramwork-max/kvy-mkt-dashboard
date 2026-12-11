@@ -41,11 +41,14 @@ function Shell({ email }: { email?: string }) {
       <div className="logo">KVY Ops<small>Marketing command center</small></div>
       {NAV.map(([k, l]) => locked(k) ? <span key={k} className="nav off" aria-disabled="true" title="Chỉ admin mới mở được trang này">{l}</span> : <a key={k} href={'#' + k} className={`nav${view === k ? ' on' : ''}`}>{l}{k === 'execute' && pending > 0 && <span className="n">{pending}</span>}</a>)}
       <div className="side-foot">
+        {/* Trạng thái đồng bộ: member không thấy; admin xem khi mở "Trạng thái đồng bộ" (mặc định thu gọn). */}
+        {role === 'admin' && <details className="sync-status"><summary>Trạng thái đồng bộ</summary>
         {latest ? <><span className={`dot ${ok === bySource.size ? '' : 'bad'}`} />Đồng bộ {lastDay === vnDay(new Date().toISOString()) ? hm(latest.at) : dm(lastDay)}<br />
           Sao lưu Sheets {backup ? `${hm(backup.at)} ${backup.ok ? '✓' : '✗'}` : '—'}<br />
           <span title={[...bySource.values()].map(s => `${s.ok ? '✓' : '✗'} ${s.source}: ${s.message}`).join('\n')}>{ok}/{bySource.size} nguồn OK</span> · Claude: {(tok.used / 1000).toFixed(1)}k token tháng này</> : 'Chưa có lần đồng bộ nào'}
         {usageToday.length > 0 && <details><summary>Lượt gọi API{usageToday.some(row => row.pct >= 50) ? ' · ⚠ ≥50%' : ''}</summary>
           {usageToday.map(row => <div key={row.service}>{row.service} · {row.units} lượt · {row.pct}%</div>)}
+        </details>}
         </details>}
         {DEMO && <div className="demo">Chế độ demo · dữ liệu mẫu</div>}
         {email && <div style={{ marginTop: 6 }}>{email} · <a onClick={() => supabase!.auth.signOut()}>Đăng xuất</a></div>}
