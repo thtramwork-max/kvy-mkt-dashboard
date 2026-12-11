@@ -4,7 +4,7 @@ import { metric, SyncError } from './core.ts'
 const base = 'https://sheets.googleapis.com/v4/spreadsheets/'
 const scope = 'spreadsheets.readonly'
 const manualMetrics = {
-  ahrefs: { dr: 'state', ref_domains: 'state', backlinks: 'state', ai_citations: 'state' },
+  ahrefs: { dr: 'state', ref_domains: 'state', backlinks: 'state', ai_citations: 'state', ai_cited_pages: 'state' },
   linkedin: { followers: 'state', impressions: 'daily', engagements: 'daily' },
   facebook: { followers: 'state', reach: 'daily' }, instagram: { reach: 'daily' },
 }
