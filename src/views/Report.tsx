@@ -5,6 +5,7 @@ import { avg, back, daily, delta, first, fmt, indexMetrics, last, pct, sum, with
 import { tr, type Lang } from '../lib/i18n'
 import { Area, Bars, HBar, Spark } from '../components/charts'
 import { Card, Tabs } from '../components/ui'
+import { WeeklySeo } from './WeeklySeo'
 import type { DB, Row } from '../types'
 
 type Ctx = { db: DB; ix: MIndex; asOf: string; t: (k: string) => string }
@@ -28,28 +29,23 @@ export function Report() {
   const { db, call, toast, insert, role } = useStore()
   // Trang Social và Leads đang làm lại: member thấy mờ, không mở được. Admin vẫn xem để kiểm tra.
   const locked = role === 'member' ? ['social', 'leads'] : []
-  const [lang, setLang] = useState<Lang>('vi')
+  // Nút EN/VI đã ẩn theo yêu cầu: Report cố định tiếng Việt.
+  const lang: Lang = 'vi'
   const [tab, setTab] = useState('audit')
   const dates = Array.from({ length: 30 }, (_, i) => ymd(addDays(today(), -i)))
   const [asOf, setAsOf] = useState(dates[0])
   const ix = useMemo(() => indexMetrics(db.metrics_daily), [db.metrics_daily])
   const t = tr(lang), c: Ctx = { db, ix, asOf, t }
-  const boss = async () => {
-    await insert('tasks', { title: `Báo cáo cho sếp: ${tab} ${dmy(asOf)}`, type: 'boss_report', status: 'todo', est_tokens: 600, input: { tab, date: asOf, lang }, created_at: new Date().toISOString() })
-    toast('Đã tạo task "Báo cáo cho sếp" ở cột Cần làm (Execute).')
-  }
   return <section>
     <div className="top"><h1>{t('report')}</h1><span className="sp" />
-      <Tabs items={[['en', 'EN'], ['vi', 'VI']]} value={lang} onChange={v => setLang(v as Lang)} />
       <label className="muted">{t('history')} <select value={asOf} onChange={e => setAsOf(e.target.value)}>{dates.map(d => <option key={d} value={d}>{dmy(d)}</option>)}</select></label>
-      <button className="btn" onClick={async () => (await call('/backup/sheets')) ? toast('Đang sao lưu sang Google Sheets…') : toast('Chưa nối Worker (giai đoạn 4).')}>{t('syncExcel')}</button>
-      <button className="btn p" onClick={boss}>{t('boss')}</button></div>
+      <button className="btn" onClick={async () => (await call('/backup/sheets')) ? toast('Đang sao lưu sang Google Sheets…') : toast('Chưa nối Worker (giai đoạn 4).')}>{t('syncExcel')}</button></div>
     <Tabs items={['audit', 'seo', 'social', 'leads', 'weekly'].map(k => [k, t(k)])} value={tab} onChange={setTab} locked={locked} />
     {tab === 'audit' && <Audit {...c} />}
     {tab === 'seo' && <Seo {...c} />}
     {tab === 'social' && !locked.includes('social') && <Social {...c} />}
     {tab === 'leads' && !locked.includes('leads') && <Leads {...c} />}
-    {tab === 'weekly' && <Weekly {...c} />}
+    {tab === 'weekly' && <><Weekly {...c} /><WeeklySeo db={db} ix={ix} lang={lang} /></>}
   </section>
 }
 

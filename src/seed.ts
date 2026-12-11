@@ -128,6 +128,31 @@ export function makeSeed(now = new Date()): DB {
   const gsc_pages = [q('/', 22, 154, 3.6), q('/blog/medusa-vs-shopify', 6, 1580, 5.3), q('/services/ecommerce', 4, 651, 8.8), q('/blog/ai-agents', 3, 420, 9.9), q('/case-studies', 2, 210, 7.4)].map(({ query, ...x }) => ({ page: query, ...x }))
   const ga4_channels = [['Organic Search', 376], ['Direct', 164], ['Organic Social', 132], ['Referral', 8], ['AI Assistant', 6]].map(([channel, sessions]) => ({ channel, sessions }))
   const ga4_sources = [['google / organic', 365, 55.4], ['(direct) / (none)', 164, 31.2], ['linkedin / social', 86, 22], ['facebook / social', 46, 18.5], ['chatgpt.com / ai-assistant', 5, 40], ['perplexity.ai / ai-assistant', 1, 100]].map(([source, sessions, engagement]) => ({ source, sessions, engagement, ai: String(source).includes('ai-assistant') }))
+
+  // ---------- bản tuần (Weekly SEO + AEO) ----------
+  const gsc_weekly: Row[] = [], ga4_weekly: Row[] = []
+  const mon = new Date(T); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) - 7)
+  const WQ: [string, number, number][] = [['medusa js development', 900, 6], ['medusa vs shopify', 520, 2.4], ['ecommerce agency singapore', 610, 9], ['b2b marketplace platform', 300, 12],
+    ['headless commerce agency', 220, 13], ['kvy technology', 40, 1.2], ['medusa plugins', 150, 8.5], ['ai agent ecommerce', 110, 18], ['mercurjs marketplace', 90, 7.4],
+    ['composable commerce cost', 70, 15], ['medusa b2b', 60, 4.5], ['shopify plus alternative', 45, 22], ['multi vendor marketplace development', 35, 11], ['kvy', 20, 1.1], ['medusajs hosting', 18, 26]]
+  const WP: [string, number, number][] = [['/blog/medusa-vs-shopify', 1500, 5.2], ['/blog/ai-agents', 420, 9.8], ['/blog/headless-commerce-checklist', 300, 11], ['/blog/b2b-marketplace-features', 260, 12.5],
+    ['/blog/replatforming-guide', 140, 16], ['/blog/medusa-plugins-we-use', 120, 8], ['/', 160, 3.5], ['/services/ecommerce', 640, 8.6], ['/case-studies', 200, 7.2]]
+  for (let w = 7; w >= 0; w--) {
+    const week = ymd(addDays(mon, -7 * w)), f = 0.7 + (7 - w) * 0.05
+    WQ.forEach(([key, base, pos], i) => {
+      if (i === 14 && w < 2) return // query mất hiển thị
+      const impressions = Math.round(base * f * (0.85 + r() * 0.3)), position = +(pos + (r() - 0.5) * 2).toFixed(1)
+      const clicks = position <= 3 && i === 1 ? 0 : Math.round(impressions * Math.max(0, 0.06 - position / 400) * r())
+      gsc_weekly.push({ week, kind: 'query', key, clicks, impressions, ctr: impressions ? 100 * clicks / impressions : 0, position })
+    })
+    WP.forEach(([path, base, pos]) => {
+      const impressions = Math.round(base * f * (0.85 + r() * 0.3)), position = +(pos + (r() - 0.5) * 2).toFixed(1), clicks = Math.round(impressions * 0.012 * r())
+      gsc_weekly.push({ week, kind: 'page', key: 'https://kvytechnology.com' + path, clicks, impressions, ctr: impressions ? 100 * clicks / impressions : 0, position })
+    })
+    ;([['(direct) / (none)', 'Direct', 260], ['google / organic', 'Organic Search', 120], ['linkedin / social', 'Organic Social', 25], ['facebook.com / referral', 'Organic Social', 8],
+      ['chatgpt.com / referral', 'AI Assistant', 3], ['perplexity.ai / referral', 'AI Assistant', 1], ['bing / organic', 'Organic Search', 4]] as [string, string, number][])
+      .forEach(([source, channel, base]) => ga4_weekly.push({ week, source, channel, sessions: Math.round(base * f * (0.8 + r() * 0.4)), key_events: source === 'google / organic' ? Math.round(r() * 2) : 0 }))
+  }
   const kw = (query: string, base: number) => ({ ...q(query, Math.round(base * 0.07), base, +(20 - base / 120).toFixed(1)), trend: Array.from({ length: 12 }, (_, i) => Math.round(base / 12 * (0.5 + i / 12 + r() * 0.3))) })
   const tracked_keywords = [kw('medusa js agency', 1210), kw('ecommerce development singapore', 930), kw('ai agent development company', 210), kw('headless commerce vietnam', 340)]
   const social_posts: Row[] = plans.filter(p => p.channel !== 'blog' && p.status === 'published').slice(-12).map((p, i) => ({
@@ -157,5 +182,5 @@ export function makeSeed(now = new Date()): DB {
       { name: 'KVY_LinkedIn_Content_Plan_Final', url: '', tabs: [{ tab: 'Calendar', type: 'content', plan: 'LinkedIn Content Plan', columns: { id: 'A', channel: 'B', title: 'C', pillar: 'D', publish_date: 'E', status: 'F', link: 'G', trello_card: 'H' } }] }] },
     { key: 'plan_validation', value: [{ sheet: 'KVY_SEO_Master_Plan_Final', tab: 'Plan', cell: 'E27', problem: 'Thiếu ngày đăng', url: '' }, { sheet: 'KVY_LinkedIn_Content_Plan_Final', tab: 'Calendar', cell: 'B14', problem: 'Kênh "Linkedln" không hợp lệ', url: '' }] },
   ]
-  return { plans, tasks, task_runs: [], approvals: [], work_log, metrics_daily, gsc_queries, gsc_pages, ga4_channels, ga4_sources, tracked_keywords, audit_issues, social_posts, leads, sync_log, prompt_templates, settings, usage: [] }
+  return { plans, tasks, task_runs: [], approvals: [], work_log, metrics_daily, gsc_queries, gsc_pages, ga4_channels, ga4_sources, tracked_keywords, audit_issues, social_posts, leads, sync_log, prompt_templates, settings, usage: [], gsc_weekly, ga4_weekly }
 }
