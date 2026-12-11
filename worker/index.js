@@ -26,7 +26,7 @@ export default {
     let accepted = false
     try {
       const user = await fetch(new URL('/auth/v1/user', env.SUPABASE_URL), {
-        headers: { apikey: env.SUPABASE_ANON_KEY, authorization: token }, redirect: 'error',
+        headers: { apikey: env.SUPABASE_ANON_KEY, authorization: token }, redirect: 'manual',
       })
       if (user.status === 401 || user.status === 403) return respond(401, 'Phiên đăng nhập đã hết hạn.')
       if (!user.ok) return respond(502, 'Không kết nối được dịch vụ xác thực.')
@@ -34,7 +34,7 @@ export default {
       if (!email) return respond(403, 'Tài khoản không được phép.')
       // kvy_allowlist là danh sách duy nhất (admin quản lý ở Cài đặt → Thành viên). Đọc bằng token của chính người gọi nên RLS vẫn áp dụng.
       const member = await fetch(new URL(`/rest/v1/kvy_allowlist?select=role&email=eq.${encodeURIComponent(email.toLowerCase())}`, env.SUPABASE_URL), {
-        headers: { apikey: env.SUPABASE_ANON_KEY, authorization: token, accept: 'application/json' }, redirect: 'error',
+        headers: { apikey: env.SUPABASE_ANON_KEY, authorization: token, accept: 'application/json' }, redirect: 'manual',
       })
       let allowed
       if (member.ok) allowed = (await member.json()).length > 0
@@ -54,7 +54,7 @@ export default {
       const headers = { authorization: `Bearer ${env.GH_DISPATCH_TOKEN}`, accept: 'application/vnd.github+json',
         'x-github-api-version': '2022-11-28', 'content-type': 'application/json', 'user-agent': 'KVY-Ops-Worker' }
       const parameters = new URLSearchParams({ branch: 'main', created: '>=' + new Date(threshold).toISOString(), per_page: '100' })
-      const read = await fetch(github + '/runs?' + parameters, { headers, redirect: 'error' })
+      const read = await fetch(github + '/runs?' + parameters, { headers, redirect: 'manual' })
       if (!read.ok) return respond(502, 'Không kiểm tra được lịch sử đồng bộ.')
       const recent = await read.json()
       if (!Array.isArray(recent.workflow_runs)) return respond(502, 'Lịch sử đồng bộ không hợp lệ.')
@@ -68,7 +68,7 @@ export default {
         return cooldown()
       }
       const dispatched = await fetch(github + '/dispatches', {
-        method: 'POST', headers, body: JSON.stringify({ ref: 'main', inputs: { only: source } }), redirect: 'error',
+        method: 'POST', headers, body: JSON.stringify({ ref: 'main', inputs: { only: source } }), redirect: 'manual',
       })
       await dispatched.body?.cancel()
       accepted = dispatched.ok
