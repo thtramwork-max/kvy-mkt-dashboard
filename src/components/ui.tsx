@@ -7,8 +7,11 @@ export const Panel = ({ title, sub, onClose, children }: { title: ReactNode; sub
     {children}
   </div></>
 
-export const Tabs = ({ items, value, onChange }: { items: [string, string][]; value: string; onChange: (v: string) => void }) =>
-  <span className="subt">{items.map(([k, l]) => <span key={k} className={k === value ? 'on' : ''} onClick={() => onChange(k)}>{l}</span>)}</span>
+/** locked: các tab hiện mờ, không bấm được (VD trang đang làm dở, member chưa được xem). */
+export const Tabs = ({ items, value, onChange, locked = [] }: { items: [string, string][]; value: string; onChange: (v: string) => void; locked?: string[] }) =>
+  <span className="subt">{items.map(([k, l]) => locked.includes(k)
+    ? <span key={k} className="off" aria-disabled="true" title="Đang cập nhật, chỉ admin xem được">{l}</span>
+    : <span key={k} className={k === value ? 'on' : ''} onClick={() => onChange(k)}>{l}</span>)}</span>
 
 export const Card = ({ title, children, className = '', right, style }: { title?: ReactNode; children: ReactNode; className?: string; right?: ReactNode; style?: any }) =>
   <div className={'card ' + className} style={style}>{(title || right) && <div className="ch">{title && <h3>{title}</h3>}<span className="sp" />{right}</div>}{children}</div>

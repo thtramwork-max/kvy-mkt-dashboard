@@ -42,7 +42,7 @@ table.kv th { width: 120px }
 .lg { display: flex; gap: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap } .lg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px }
 .subt { display: flex; gap: 4px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 4px; width: max-content }
 section > .subt { margin-bottom: 16px }
-.subt span { padding: 4px 12px; border-radius: 7px; cursor: pointer; font-size: 13px } .subt span.on { background: var(--ink); color: #fff }
+.subt span { padding: 4px 12px; border-radius: 7px; cursor: pointer; font-size: 13px } .subt span.on { background: var(--ink); color: #fff } .subt span.off { opacity: .4; cursor: not-allowed }
 .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px }
 
 /* tooltip cho thanh tự vẽ */

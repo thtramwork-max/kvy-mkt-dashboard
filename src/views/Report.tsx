@@ -25,7 +25,9 @@ function kpi({ ix, asOf }: Ctx, key: string, l: string, mode: 'sum' | 'avg' | 'l
 }
 
 export function Report() {
-  const { db, call, toast, insert } = useStore()
+  const { db, call, toast, insert, role } = useStore()
+  // Trang Leads đang làm lại: member thấy mờ, không mở được. Admin vẫn xem để kiểm tra.
+  const locked = role === 'member' ? ['leads'] : []
   const [lang, setLang] = useState<Lang>('vi')
   const [tab, setTab] = useState('audit')
   const dates = Array.from({ length: 30 }, (_, i) => ymd(addDays(today(), -i)))
@@ -42,11 +44,11 @@ export function Report() {
       <label className="muted">{t('history')} <select value={asOf} onChange={e => setAsOf(e.target.value)}>{dates.map(d => <option key={d} value={d}>{dmy(d)}</option>)}</select></label>
       <button className="btn" onClick={async () => (await call('/backup/sheets')) ? toast('Đang sao lưu sang Google Sheets…') : toast('Chưa nối Worker (giai đoạn 4).')}>{t('syncExcel')}</button>
       <button className="btn p" onClick={boss}>{t('boss')}</button></div>
-    <Tabs items={['audit', 'seo', 'social', 'leads', 'weekly'].map(k => [k, t(k)])} value={tab} onChange={setTab} />
+    <Tabs items={['audit', 'seo', 'social', 'leads', 'weekly'].map(k => [k, t(k)])} value={tab} onChange={setTab} locked={locked} />
     {tab === 'audit' && <Audit {...c} />}
     {tab === 'seo' && <Seo {...c} />}
     {tab === 'social' && <Social {...c} />}
-    {tab === 'leads' && <Leads {...c} />}
+    {tab === 'leads' && !locked.includes('leads') && <Leads {...c} />}
     {tab === 'weekly' && <Weekly {...c} />}
   </section>
 }
