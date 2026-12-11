@@ -26,8 +26,8 @@ function kpi({ ix, asOf }: Ctx, key: string, l: string, mode: 'sum' | 'avg' | 'l
 
 export function Report() {
   const { db, call, toast, insert, role } = useStore()
-  // Trang Leads đang làm lại: member thấy mờ, không mở được. Admin vẫn xem để kiểm tra.
-  const locked = role === 'member' ? ['leads'] : []
+  // Trang Social và Leads đang làm lại: member thấy mờ, không mở được. Admin vẫn xem để kiểm tra.
+  const locked = role === 'member' ? ['social', 'leads'] : []
   const [lang, setLang] = useState<Lang>('vi')
   const [tab, setTab] = useState('audit')
   const dates = Array.from({ length: 30 }, (_, i) => ymd(addDays(today(), -i)))
@@ -47,7 +47,7 @@ export function Report() {
     <Tabs items={['audit', 'seo', 'social', 'leads', 'weekly'].map(k => [k, t(k)])} value={tab} onChange={setTab} locked={locked} />
     {tab === 'audit' && <Audit {...c} />}
     {tab === 'seo' && <Seo {...c} />}
-    {tab === 'social' && <Social {...c} />}
+    {tab === 'social' && !locked.includes('social') && <Social {...c} />}
     {tab === 'leads' && !locked.includes('leads') && <Leads {...c} />}
     {tab === 'weekly' && <Weekly {...c} />}
   </section>
