@@ -3,7 +3,7 @@
 -- Mọi bảng bật RLS: chỉ email trong kvy_allowlist được đọc/ghi. Job 06:00 và Worker dùng service role (bỏ qua RLS).
 
 create table if not exists kvy_allowlist (email text primary key);
--- Thêm email được phép (khớp ALLOWED_EMAILS):
+-- Thêm email được phép (sau khi chạy hết file, admin thêm người ở Cài đặt → Thành viên):
 -- insert into kvy_allowlist values ('ban@kvytechnology.com');
 
 create or replace function kvy_is_allowed() returns boolean language sql stable security definer set search_path = public as $$
@@ -68,3 +68,51 @@ end $$;
 -- PostgREST access for the authenticated role (row access is governed by RLS).
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
+
+-- Thành viên & quyền admin (chạy lại nhiều lần vẫn an toàn).
+-- kvy_allowlist là danh sách duy nhất quyết định ai được vào web và dùng Worker.
+-- Admin thêm/xoá người ở Cài đặt → Thành viên; member chỉ xem.
+update kvy_allowlist set email = lower(trim(email)) where email <> lower(trim(email));
+alter table kvy_allowlist add column if not exists role text not null default 'member';
+alter table kvy_allowlist add column if not exists added_by text;
+alter table kvy_allowlist add column if not exists added_at timestamptz not null default now();
+do $$ begin
+  alter table kvy_allowlist add constraint kvy_allowlist_role check (role in ('admin','member'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table kvy_allowlist add constraint kvy_allowlist_email check (email ~ '^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$');
+exception when duplicate_object then null; end $$;
+
+create or replace function kvy_is_admin() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from kvy_allowlist where email = lower(auth.jwt() ->> 'email') and role = 'admin')
+$$;
+
+-- Chuẩn hoá email, ghi người thêm, và không cho mất admin cuối cùng.
+create or replace function kvy_allowlist_guard() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op <> 'DELETE' then
+    new.email := lower(trim(new.email));
+    if tg_op = 'INSERT' then
+      new.added_by := coalesce(lower(auth.jwt() ->> 'email'), new.added_by);
+      new.added_at := now();
+    end if;
+  end if;
+  if tg_op <> 'INSERT' and old.role = 'admin' and (tg_op = 'DELETE' or new.role <> 'admin' or new.email <> old.email)
+     and not exists (select 1 from kvy_allowlist where role = 'admin' and email <> old.email) then
+    raise exception 'Phải còn ít nhất 1 admin.';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end $$;
+drop trigger if exists kvy_allowlist_guard on kvy_allowlist;
+create trigger kvy_allowlist_guard before insert or update or delete on kvy_allowlist for each row execute function kvy_allowlist_guard();
+
+drop policy if exists allowlist_read on kvy_allowlist;
+drop policy if exists allowlist_admin_insert on kvy_allowlist;
+drop policy if exists allowlist_admin_update on kvy_allowlist;
+drop policy if exists allowlist_admin_delete on kvy_allowlist;
+create policy allowlist_read on kvy_allowlist for select to authenticated using (kvy_is_allowed());
+create policy allowlist_admin_insert on kvy_allowlist for insert to authenticated with check (kvy_is_admin());
+create policy allowlist_admin_update on kvy_allowlist for update to authenticated using (kvy_is_admin()) with check (kvy_is_admin());
+create policy allowlist_admin_delete on kvy_allowlist for delete to authenticated using (kvy_is_admin());
+-- Gán admin đầu tiên (đổi email cho đúng):
+-- update kvy_allowlist set role = 'admin' where email = 'ban@kvytechnology.com';
