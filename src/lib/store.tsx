@@ -71,10 +71,13 @@ export function StoreProvider({ session, role = 'admin', children }: { session: 
         setDb(d => ({ ...d, [t]: d[t].map(r => (match(r, key) ? { ...r, ...patch } : r)) }))
       },
       async call(path, body) {
-        if (!API) return false
+        // Tự báo lỗi ở đây; nơi gọi chỉ cần báo khi thành công.
+        if (!API) { toast(DEMO ? 'Chế độ demo: chưa nối Worker.' : 'Chưa nối Worker: Cloudflare Pages thiếu biến VITE_API_URL.'); return false }
         const token = (await supabase?.auth.getSession())?.data.session?.access_token
         const res = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body || {}) })
-        if (!res.ok) toast(`Lỗi ${res.status}: ${await res.text()}`)
+          .catch(() => null)
+        if (!res) { toast('Không gọi được Worker. Kiểm tra lại VITE_API_URL.'); return false }
+        if (!res.ok) toast(res.status === 404 ? 'Worker chưa hỗ trợ chức năng này.' : `Lỗi ${res.status}: ${await res.text()}`)
         return res.ok
       },
     }

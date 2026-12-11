@@ -44,7 +44,7 @@ export function Strategy() {
   const elapsed = quarterElapsed(q, asOf)
   const [qa, qb] = quarterRange(q)
 
-  const refresh = async () => (await call('/sync/sheets')) ? toast('Đang đọc lại plan từ Google Sheets…') : toast('Chưa nối Worker (giai đoạn 2). Đang hiện dữ liệu mẫu.')
+  const refresh = async () => (await call('/sync/sheets')) && toast('Đang đọc lại plan từ Google Sheets… Tải lại trang sau khoảng 1–2 phút.')
 
   return <section>
     <div className="top"><h1>Strategy</h1><span className="sp" />

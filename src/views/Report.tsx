@@ -39,7 +39,7 @@ export function Report() {
   return <section>
     <div className="top"><h1>{t('report')}</h1><span className="sp" />
       <label className="muted">{t('history')} <select value={asOf} onChange={e => setAsOf(e.target.value)}>{dates.map(d => <option key={d} value={d}>{dmy(d)}</option>)}</select></label>
-      <button className="btn" onClick={async () => (await call('/backup/sheets')) ? toast('Đang sao lưu sang Google Sheets…') : toast('Chưa nối Worker (giai đoạn 4).')}>{t('syncExcel')}</button></div>
+      <button className="btn" onClick={async () => (await call('/backup/sheets')) && toast('Đang sao lưu sang Google Sheets…')}>{t('syncExcel')}</button></div>
     <Tabs items={['audit', 'seo', 'social', 'leads', 'weekly'].map(k => [k, t(k)])} value={tab} onChange={setTab} locked={locked} />
     {tab === 'audit' && <Audit {...c} />}
     {tab === 'seo' && <Seo {...c} />}
@@ -65,7 +65,7 @@ function Audit(c: Ctx) {
       <table><thead><tr><th>{t('issue')}</th><th>{t('severity')}</th><th className="n">{t('pages')}</th><th>{t('status')}</th><th /></tr></thead><tbody>
         {db.audit_issues.filter(i => i.pages > 0).map(i => <tr key={i.id}><td>{i.issue}</td><td><span className={`tag ${SEV[i.severity]}`}>{t(i.severity)}</span></td><td className="n">{i.pages}</td><td>{i.status}</td><td>
           <button className="btn s p" onClick={async () => { await insert('tasks', { title: `Fix: ${i.issue} (${i.pages} trang)`, type: 'audit_fix', status: 'todo', est_tokens: 1500, trello_card: i.trello_card || null, input: { issue: i.issue, pages: i.pages }, created_at: new Date().toISOString() }); toast('Đã tạo task ở Execute.') }}>{t('assign')}</button>{' '}
-          {i.trello_card && <button className="btn s" onClick={async () => (await call('/trello/log', { issue: i.id })) || toast('Chưa nối Worker (giai đoạn 2).')}>{t('logTrello')}</button>}</td></tr>)}
+          {i.trello_card && <button className="btn s" onClick={async () => call('/trello/log', { issue: i.id })}>{t('logTrello')}</button>}</td></tr>)}
       </tbody></table>
       <div className="muted" style={{ marginTop: 8 }}>{t('noValidate')}</div>
     </Card>

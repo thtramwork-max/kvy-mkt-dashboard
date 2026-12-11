@@ -39,7 +39,7 @@ export function Execute() {
     if (DEMO || (await call('/tasks/dispatch', { id: t.id }))) {
       await update('tasks', { id: t.id }, { status: 'running', started_at: now() })
       toast(DEMO ? 'Demo: task chuyển sang "Claude đang chạy". Bản thật chạy qua GitHub Actions (giai đoạn 3).' : 'Đã giao Claude, kết quả về cột Chờ duyệt sau 1-3 phút.')
-    } else toast('Chưa nối Worker (giai đoạn 3). Dùng tạm nút "Gửi qua claude.ai".')
+    } // Lỗi đã được báo trong call(); có thể dùng tạm nút "Gửi qua claude.ai".
   }
   async function viaClaudeAi(t: Row) {
     const p = buildPrompt(db, t)
@@ -66,7 +66,7 @@ export function Execute() {
   return <section>
     <div className="top"><h1>Execute</h1><span className="sp" />
       <span className="muted">Trello tự đồng bộ 06:00</span>
-      <button className="btn" onClick={async () => (await call('/sync/trello')) ? toast('Đang cập nhật từ Trello…') : toast('Chưa nối Worker (giai đoạn 2).')}>⟳ Cập nhật từ Trello</button>
+      <button className="btn" onClick={async () => (await call('/sync/trello')) && toast('Đang cập nhật từ Trello…')}>⟳ Cập nhật từ Trello</button>
       <button className="btn p" onClick={() => setNewTask(true)}>+ Giao task mới</button></div>
 
     <div className="grid g4 mb">
