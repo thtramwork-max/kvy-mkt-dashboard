@@ -41,7 +41,7 @@ npm run dev
 ### 1. Supabase
 1. Tạo project miễn phí ở supabase.com.
 2. SQL Editor → chạy `supabase/schema.sql`.
-3. Thêm email được phép: `insert into kvy_allowlist values ('email@kvytechnology.com');` (phải khớp `VITE_ALLOWED_EMAILS`). Mọi bảng có tiền tố `kvy_`.
+3. Thêm admin đầu tiên: `insert into kvy_allowlist (email, role) values ('email@kvytechnology.com', 'admin');`. Sau đó admin thêm/xoá người ở **Cài đặt → Thành viên**, không cần sửa biến hay build lại. Mọi bảng có tiền tố `kvy_`.
 4. Authentication → Providers → Google: bật, dán Client ID/Secret (bước 2). Supabase chỉ xin scope `openid email profile`.
 5. Authentication → URL Configuration: Site URL = link Cloudflare Pages, thêm `http://localhost:5173` vào Redirect URLs.
 6. (Tuỳ chọn) nạp dữ liệu mẫu: điền `.env` rồi chạy `npm run seed`.
@@ -57,7 +57,7 @@ Xem `.env.example`.
 | Biến | Đặt ở đâu |
 |---|---|
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Cloudflare Pages + `.env` |
-| `VITE_ALLOWED_EMAILS` | Cloudflare Pages + `.env` |
+| `VITE_ALLOWED_EMAILS` | Tuỳ chọn, chỉ dự phòng khi chưa chạy phần SQL Thành viên |
 | `VITE_API_URL` | Cloudflare Pages (giai đoạn 2-3) |
 | `SUPABASE_SERVICE_ROLE_KEY` | chỉ `.env` máy bạn và GitHub Secrets. Không bao giờ đặt ở frontend |
 
@@ -96,7 +96,7 @@ scripts/seed.ts
 GitHub Actions → **KVY Ops sync** → **Run workflow**. Để trống `only` để chạy tất cả, hoặc nhập danh sách như `sheets,trello`. Lịch tự động là 06:00 giờ Việt Nam. Lịch thực tế có thể trễ do GitHub Actions.
 
 1. Trong **GitHub → Settings → Secrets and variables → Actions**, đặt Secrets `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_SA_KEY`, `TRELLO_KEY`, `TRELLO_TOKEN`, `CLOUDFLARE_API_TOKEN`, `GH_DISPATCH_TOKEN` và `SLACK_WEBHOOK_URL` nếu muốn nhận báo lỗi. GitHub token chỉ cấp quyền Actions đọc/ghi cho repo này.
-2. Đặt Variables `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GSC_SITE`, `GA4_PROPERTY_ID`, `TRELLO_BOARD_ID`, `CLOUDFLARE_ACCOUNT_ID`, `ALLOWED_EMAILS` và `BRAND_TERMS` nếu cần. Không đặt secret làm biến Vite.
+2. Đặt Variables `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GSC_SITE`, `GA4_PROPERTY_ID`, `TRELLO_BOARD_ID`, `CLOUDFLARE_ACCOUNT_ID` và `BRAND_TERMS` nếu cần (`ALLOWED_EMAILS` không còn bắt buộc). Không đặt secret làm biến Vite.
 3. Google Cloud phải bật Sheets API, Search Console API và Analytics Data API. Chia sẻ Sheet (Viewer), GSC (Restricted: chỉ đọc là đủ; chỉ nâng lên Full nếu bước URL Inspection báo 403) và GA4 (Viewer) cho service account. Trong Cài đặt của KVY Ops, khai tab và cột theo tài liệu bàn giao. Dòng 1 của mỗi tab là tiêu đề. Khai tab **Tracked keywords** nếu muốn quản lý danh sách theo Sheet.
 4. Nếu tên cột hoặc nhãn Trello khác tên chuẩn, thêm `kvy_settings.trello_mappings` với `lists` (tên/ID → `todo`, `running`, `review`, `done` hoặc `ignore`) và `labels` (tên/ID → loại task).
 5. Chạy **Deploy sync Worker** và đặt URL Workers vào `VITE_API_URL` trên Cloudflare Pages, rồi deploy lại Pages. Sau khi bấm đồng bộ, tải lại dashboard khi job đã chạy xong.

@@ -114,7 +114,7 @@ Mọi bảng có tiền tố `kvy_`. Frontend đọc trong `src/views/*`, xem `s
 | `TRELLO_BOARD_ID` | phần sau `/b/` trên link board |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → cột phải |
 | `BRAND_TERMS` | mặc định `kvy` (cách nhau dấu phẩy) |
-| `ALLOWED_EMAILS` | `tram@kvytechnology.com,thtram.work@gmail.com` (Worker dùng) |
+| `ALLOWED_EMAILS` | Tuỳ chọn, chỉ dự phòng. Quyền truy cập do bảng `kvy_allowlist` quyết định |
 | `SUPABASE_ANON_KEY` | khoá anon/publishable (Worker dùng để xác thực người bấm) |
 
 ### 6.3 Google Cloud (project `kvy-ops`), Trâm tự làm (~10 phút)
@@ -138,7 +138,7 @@ Mọi bảng có tiền tố `kvy_`. Frontend đọc trong `src/views/*`, xem `s
 - Frontend gọi: `POST {VITE_API_URL}/sync/sheets` và `/sync/trello`, header `Authorization: Bearer <Supabase access token>`, mong nhận 2xx (xem `call()` trong `src/lib/store.tsx`).
 - Worker phải:
   1. CORS chỉ cho `https://kvy-mkt-dashboard.pages.dev` (và `http://localhost:5173`).
-  2. Xác thực: gọi `GET {SUPABASE_URL}/auth/v1/user` với token, kiểm tra email thuộc `ALLOWED_EMAILS`.
+  2. Xác thực: gọi `GET {SUPABASE_URL}/auth/v1/user` với token, kiểm tra email có trong `kvy_allowlist` (đọc bằng token người gọi).
   3. Thời gian chờ: không cho chạy lại nếu workflow cùng nguồn đã chạy trong 5 phút (Sheets) / 2 phút (Trello). Kiểm tra qua GitHub API danh sách run gần nhất, không cần thêm bộ nhớ.
   4. Gọi `POST /repos/thtramwork-max/kvy-mkt-dashboard/actions/workflows/sync.yml/dispatches` với `{ref: "main", inputs: {only: "sheets"}}`.
 - Sau khi deploy: hướng dẫn Trâm vào Cloudflare Pages → kvy-mkt-dashboard → Settings → Variables and Secrets → thêm `VITE_API_URL = https://kvy-ops-api.<subdomain>.workers.dev` → Deployments → Retry deployment.
